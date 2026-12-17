@@ -177,12 +177,13 @@ class PostTableDao : DbService() {
     }
 
     /**
-     * Marks or unmarks a post for the caller and recounts its tallies and lean. Marking under a polar curator
-     * clears the caller's other marks.
+     * Marks or unmarks a post for the caller and recounts its tallies and lean. Only a mark of the post's own galaxy
+     * is taken, and marking under a polar curator clears the caller's other marks.
      */
     suspend fun updateMark(update: MarkUpdate, callerId: CallerId) = dbQuery {
         val isSuccess = if (update.isMarked) {
             val feedMarks = MarkAspect.queryPostMarks().where { PostTable.id.eq(update.postId) }.map { it.toGalaxyMark() }
+            if (feedMarks.none { it.markId == update.markId }) return@dbQuery false
             val curatorType = feedMarks.getCuratorType()
             val isSuccess = PostMarkTable.insertIgnore {
                 it[PostMarkTable.postId] = update.postId.value

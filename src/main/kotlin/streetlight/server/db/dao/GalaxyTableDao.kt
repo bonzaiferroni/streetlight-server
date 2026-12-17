@@ -95,6 +95,7 @@ class GalaxyTableDao : DbService() {
                 it[GalaxyMarkTable.lean] = insertValue(GalaxyMarkTable.lean)
                 it[GalaxyMarkTable.name] = insertValue(GalaxyMarkTable.name)
             },
+            where = { GalaxyMarkTable.galaxyId.eq(galaxyId) },
         ) { mark ->
             this[GalaxyMarkTable.id] = mark.markId.value
             this[GalaxyMarkTable.galaxyId] = galaxyId.value
