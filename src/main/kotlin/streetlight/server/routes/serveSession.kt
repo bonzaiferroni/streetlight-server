@@ -37,32 +37,34 @@ fun ApiScope.serveSession() {
     val service = provide<SessionService>()
     val connection = provide<ConnectionService>()
 
-    postApi(UserApi.Create) {
-        val request = it.data
-        val outcome = when (request.accountType) {
-            AccountType.Guest -> {
-                val token = generateToken()
-                when (val outcome = authorizer.createGuestUser(request, token)) {
-                    is Ok -> {
-                        call.appendGuestCooke(token)
-                        outcome
+    rateLimit(RateLimits.SignUp) {
+        postApi(UserApi.Create) {
+            val request = it.data
+            val outcome = when (request.accountType) {
+                AccountType.Guest -> {
+                    val token = generateToken()
+                    when (val outcome = authorizer.createGuestUser(request, token)) {
+                        is Ok -> {
+                            call.appendGuestCooke(token)
+                            outcome
+                        }
+                        is Problem -> outcome
                     }
-                    is Problem -> outcome
+                }
+                AccountType.Registered -> {
+                    createRegisteredUser(request, authorizer)
                 }
             }
-            AccountType.Registered -> {
-                createRegisteredUser(request, authorizer)
-            }
-        }
 
-        when (outcome) {
-            is Ok -> {
-                val authId = outcome.data
-                val session = authorizer.authorizeNewAccount(authId, it.data.stayLoggedIn)
-                call.appendSessionCookie(session)
-                Ok(Unit)
+            when (outcome) {
+                is Ok -> {
+                    val authId = outcome.data
+                    val session = authorizer.authorizeNewAccount(authId, it.data.stayLoggedIn)
+                    call.appendSessionCookie(session)
+                    Ok(Unit)
+                }
+                is Problem -> outcome
             }
-            is Problem -> outcome
         }
     }
 
@@ -122,28 +124,29 @@ fun ApiScope.serveSession() {
         }
     }
 
-    authGate {
-        postApi(UserApi.AccountUpgrade) {
-            val identity = call.getIdentity()
-            if (identity.accountType != AccountType.Guest) return@postApi Problem("Account is not a guest.")
-            val request = it.data
-            request.email?.let { email ->
-                if (dao.star.readAccount(email) != null) return@postApi Problem("That email is already registered.")
-                requestEmailVerification(identity.starId, email)
-            }
-            // td: send email verification if present
-            when (val outcome = authorizer.upgradeAccount(
-                callerId = identity.callerId,
-                password = request.password.deobfuscatePassword(),
-                email = request.email
-            )) {
-                is Ok -> {
-                    call.appendGuestCooke(null)
-                    outcome
+    rateLimit(RateLimits.AccountActions) {
+        authGate {
+            postApi(UserApi.AccountUpgrade) {
+                val identity = call.getIdentity()
+                if (identity.accountType != AccountType.Guest) return@postApi Problem("Account is not a guest.")
+                val request = it.data
+                request.email?.let { email ->
+                    if (dao.star.readAccount(email) != null) return@postApi Problem("That email is already registered.")
                 }
-                else -> outcome
+                // the email is set by its verification request, after the account is upgraded
+                when (val outcome = authorizer.upgradeAccount(
+                    callerId = identity.callerId,
+                    password = request.password.deobfuscatePassword(),
+                    email = request.email
+                )) {
+                    is Ok -> {
+                        call.appendGuestCooke(null)
+                        request.email?.let { email -> requestEmailVerification(identity.starId, email) }
+                        outcome
+                    }
+                    else -> outcome
+                }
             }
         }
     }
 }
-

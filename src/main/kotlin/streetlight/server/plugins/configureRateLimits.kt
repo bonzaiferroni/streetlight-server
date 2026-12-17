@@ -13,10 +13,16 @@ import kotlin.time.Duration.Companion.seconds
 /** Installs the rate limits of [RateLimits], or unlimited ones when [withLimits] is off. */
 fun Application.configureRateLimits(withLimits: Boolean) {
     val limit = if (withLimits) 5 else Int.MAX_VALUE
+    // a crowd may sign up from one address, as on a venue's wifi
+    val signUpLimit = if (withLimits) 20 else Int.MAX_VALUE
 
     install(RateLimit) {
         register(RateLimits.Login) {
             rateLimiter(limit = limit, refillPeriod = 60.seconds)
+            requestKey { call -> call.sessionIdOrIp() }
+        }
+        register(RateLimits.SignUp) {
+            rateLimiter(limit = signUpLimit, refillPeriod = 60.seconds)
             requestKey { call -> call.sessionIdOrIp() }
         }
         register(RateLimits.AccountActions) {
@@ -28,6 +34,7 @@ fun Application.configureRateLimits(withLimits: Boolean) {
 
 object RateLimits {
     val Login = RateLimitName("login")
+    val SignUp = RateLimitName("sign-up")
     val AccountActions = RateLimitName("account-actions")
 }
 
