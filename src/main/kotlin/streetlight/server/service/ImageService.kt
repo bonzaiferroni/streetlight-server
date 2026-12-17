@@ -2,7 +2,6 @@ package streetlight.server.service
 
 import kampfire.api.TableId
 import kampfire.model.HttpProblem
-import kampfire.model.ImageSize
 import kampfire.model.ImageVariant
 import kampfire.model.Ok
 import kampfire.model.Outcome
@@ -16,7 +15,9 @@ import koala.ImageId
 import org.jetbrains.exposed.v1.core.dao.id.UuidTable
 import streetlight.model.data.ImageFormat
 import streetlight.model.data.ImageRecord
+import streetlight.model.data.ImageTarget
 import streetlight.server.db.tables.ImageColumnTable
+import streetlight.server.db.tables.isAnimated
 import streetlight.server.db.tables.sizes
 import streetlight.server.model.DataScope
 import streetlight.server.utils.toStarId
@@ -44,22 +45,21 @@ suspend fun <T> DataScope.checkImageAndStore(
         dao.image.readTableImage(table, it)
     }
     if (currentImage == image) return Ok(currentImage)
-    return provisionImageAndStore(userId, image, table.imageTarget.sizes)
+    return provisionImageAndStore(userId, image, table.imageTarget)
 }
 
 
-/** The stored image of [image]: read by its id, or downloaded from its URL and stored at [sizes]. */
+/** The stored image of [image]: read by its id, or downloaded from its URL and stored as [target] wants it. */
 suspend fun DataScope.provisionImageAndStore(
     userId: CallerId?,
     image: Image,
-    sizes: List<ImageSize>,
+    target: ImageTarget,
 ): Outcome<Image> {
-    if (sizes.isEmpty()) error("image sizes must be defined")
     return when (val imageId = image.imageId) {
         null -> {
             if (!image.isAbsolute) error("image url is not absolute")
             val bytes = client.image.download(image.url) ?: return ImageProblem.Download
-            encodeImageAndStore(bytes, userId, sizes)
+            encodeImageAndStore(bytes, userId, target)
         }
         else -> {
             Ok(dao.image.readImage(imageId) ?: return HttpProblem.NotFound)
@@ -68,19 +68,19 @@ suspend fun DataScope.provisionImageAndStore(
 }
 
 /**
- * Encodes [bytes] at each of [sizes], stores each file, and records the image, taking its name and attribution
+ * Encodes [bytes] at each size of [target], stores each file, and records the image, taking its name and attribution
  * from [meta].
  */
 suspend fun DataScope.encodeImageAndStore(
     bytes: ByteArray,
     callerId: CallerId?,
-    sizes: List<ImageSize>,
+    target: ImageTarget,
     meta: Image? = null
 ): Outcome<Image> {
     val imageId = ImageId.random()
     val filenameRoot = imageId.toString()
 
-    val result = encodeImage(bytes, sizes).toDataOr { return it }
+    val result = encodeImage(bytes, target.sizes, target.isAnimated).toDataOr { return it }
     val format = result.format
     val now = Clock.System.now()
 

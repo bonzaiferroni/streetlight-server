@@ -19,3 +19,6 @@ val ImageTarget.sizes get() = when (this) {
     ImageTarget.Skill ->
         listOf(ImageSize.Large, ImageSize.Medium, ImageSize.Small, ImageSize.Thumb)
 }
+
+/** Whether an animated image for this target is stored animated, rather than as its first frame. */
+val ImageTarget.isAnimated get() = this == ImageTarget.Block || this == ImageTarget.Star

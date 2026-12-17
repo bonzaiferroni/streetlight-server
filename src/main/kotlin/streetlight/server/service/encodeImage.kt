@@ -46,10 +46,14 @@ data class EncodingResult(
     val aspect: Float,
 )
 
-/** Resizes an image to each of [sizes], keeping a GIF animated. Fails for an unknown format or an animated WebP. */
+/**
+ * Resizes an image to each of [sizes], a GIF to its first frame unless it [isAnimated]. Fails for an unknown format or an
+ * animated WebP.
+ */
 fun encodeImage(
     bytes: ByteArray,
     sizes: List<ImageSize>,
+    isAnimated: Boolean = false,
 ): Outcome<EncodingResult> {
     val format = FormatDetector.detect(bytes.inputStream()).orElse(null) ?: return ImageProblem.InvalidFormat
 
@@ -61,7 +65,7 @@ fun encodeImage(
         return ImageProblem.TooLarge
     }
 
-    return if (format == Format.GIF) {
+    return if (format == Format.GIF && isAnimated) {
         resizeAnimatedImage(format, bytes, sizes)
     } else {
         resizeStaticImage(format, bytes, sizes)

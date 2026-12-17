@@ -16,6 +16,8 @@ import kampfire.model.Url
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.readByteArray
+import org.apache.hc.client5.http.DnsResolver
+import org.apache.hc.client5.http.SystemDefaultDnsResolver
 import streetlight.server.model.ImageClient
 import streetlight.server.model.StreetlightAgent
 import streetlight.server.service.MAX_IMAGE_BYTES
@@ -23,6 +25,7 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
+import java.net.UnknownHostException
 
 /**
  * Fetches images over HTTP as the [StreetlightAgent], from public addresses only.
@@ -32,6 +35,7 @@ import java.net.URI
 class HttpImageClient: ImageClient {
     private val httpClient = HttpClient(Apache5) {
         followRedirects = false
+        engine { dnsResolver = PublicDnsResolver }
         install(HttpTimeout) {
             connectTimeoutMillis = 5_000
             socketTimeoutMillis = 10_000
@@ -95,8 +99,24 @@ class HttpImageClient: ImageClient {
 
 private const val MAX_REDIRECTS = 3
 
+/**
+ * Resolves a host for the connection itself, refusing one with any address that is not public, so a host cannot answer
+ * [isPublicHttpUrl] with one address and the connection with another.
+ */
+object PublicDnsResolver : DnsResolver {
+    private val resolver = SystemDefaultDnsResolver.INSTANCE
+
+    override fun resolve(host: String): Array<InetAddress> {
+        val addresses = resolver.resolve(host)
+        if (!addresses.all { it.isPublic() }) throw UnknownHostException("$host has an address that is not public")
+        return addresses
+    }
+
+    override fun resolveCanonicalHostname(host: String): String = resolver.resolveCanonicalHostname(host)
+}
+
 /** True when [url] is http or https and every address its host resolves to is public. */
-internal suspend fun isPublicHttpUrl(url: String): Boolean {
+suspend fun isPublicHttpUrl(url: String): Boolean {
     val uri = runCatching { URI(url) }.getOrNull() ?: return false
     if (uri.scheme?.lowercase() !in setOf("http", "https")) return false
     val host = uri.host ?: return false
@@ -107,7 +127,7 @@ internal suspend fun isPublicHttpUrl(url: String): Boolean {
 }
 
 /** False for loopback, private, link-local, multicast, carrier-grade NAT, unique-local and unspecified addresses. */
-private fun InetAddress.isPublic(): Boolean {
+fun InetAddress.isPublic(): Boolean {
     if (isAnyLocalAddress || isLoopbackAddress || isLinkLocalAddress || isSiteLocalAddress || isMulticastAddress) return false
     val bytes = address.map { it.toInt() and 0xff }
     return when (this) {

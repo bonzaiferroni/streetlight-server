@@ -8,7 +8,6 @@ import io.ktor.server.request.receiveMultipart
 import io.ktor.server.routing.post
 import io.ktor.utils.io.readRemaining
 import streetlight.model.data.ImageTarget
-import streetlight.server.db.tables.sizes
 import kampfire.model.Ok
 import kampfire.model.toDataOr
 import kampfire.model.toOutcome
@@ -77,7 +76,7 @@ fun ApiScope.serveUserHub() {
                 val image = encodeImageAndStore(
                     bytes = bytes ?: error("bytes not found"),
                     callerId = userId,
-                    sizes = (target ?: error("target not found")).sizes,
+                    target = target ?: error("target not found"),
                     meta = meta
                 ).toDataOr { return@apiResponse it }
                 Ok(image)
