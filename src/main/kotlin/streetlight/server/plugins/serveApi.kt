@@ -36,7 +36,6 @@ fun Application.serveApi(server: ServerScope) {
             // serveGemini(Api.Gemini, app.gemini)
             // serveSpeech(Api.Speech, app.ai.speech)
             serveUserHub()
-            serveChat()
             servePosts()
             serveEarth()
             serveSpiritVision()

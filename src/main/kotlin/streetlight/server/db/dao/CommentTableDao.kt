@@ -57,12 +57,12 @@ class CommentTableDao : DbService() {
         SpaceType.Post -> readPostTalk(PostId(id), limit)
     }
 
-    suspend fun writeComment(comment: NewComment, callerId: CallerId?) = when (comment.spaceType) {
+    suspend fun writeComment(comment: NewComment, callerId: CallerId) = when (comment.spaceType) {
         SpaceType.Galaxy -> writeGalaxyComment(comment, callerId)
         SpaceType.Post -> writePostComment(comment, callerId)
     }
 
-    suspend fun writeGalaxyComment(comment: NewComment, callerId: CallerId?) = dbQuery {
+    suspend fun writeGalaxyComment(comment: NewComment, callerId: CallerId) = dbQuery {
         val commentId = insertComment(comment, callerId)
         GalaxyCommentTable.insert {
             it[GalaxyCommentTable.galaxyId] = comment.galaxyId.value
@@ -71,7 +71,7 @@ class CommentTableDao : DbService() {
         commentId
     }
 
-    suspend fun writePostComment(comment: NewComment, callerId: CallerId?) = dbQuery {
+    suspend fun writePostComment(comment: NewComment, callerId: CallerId) = dbQuery {
         val commentId = insertComment(comment, callerId)
         MediaCommentTable.insert {
             it[MediaCommentTable.mediaId] = comment.postId.value
@@ -80,13 +80,13 @@ class CommentTableDao : DbService() {
         commentId
     }
 
-    private fun insertComment(comment: NewComment, callerId: CallerId?): CommentId {
+    private fun insertComment(comment: NewComment, callerId: CallerId): CommentId {
         val commentId = CommentId.random()
         CommentTable.insert {
             it.createComment(CommentRow(
                 commentId = commentId,
                 parentId = comment.parentId,
-                starId = callerId?.toStarId(),
+                starId = callerId.toStarId(),
                 text = comment.text,
                 updatedAt = Clock.System.now(),
                 createdAt = Clock.System.now()
@@ -95,8 +95,8 @@ class CommentTableDao : DbService() {
         return commentId
     }
 
-    suspend fun updateComment(comment: UpdatedComment, callerId: CallerId?) = dbQuery {
-        CommentTable.update({ CommentTable.id.eq(comment.commentId) and CommentTable.starId.eq(callerId?.value) }) {
+    suspend fun updateComment(comment: UpdatedComment, callerId: CallerId) = dbQuery {
+        CommentTable.update({ CommentTable.id.eq(comment.commentId) and CommentTable.starId.eq(callerId.value) }) {
             it[CommentTable.text] = comment.text
         } == 1
     }

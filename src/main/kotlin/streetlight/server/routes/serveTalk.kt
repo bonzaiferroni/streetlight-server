@@ -17,7 +17,6 @@ import streetlight.model.data.SpaceType
 import streetlight.model.data.TalkMessage
 import streetlight.model.data.TalkRequest
 import streetlight.server.model.getIdentity
-import streetlight.server.model.getIdentityOrNull
 import klutch.server.authGate
 import streetlight.model.data.toRecordId
 import streetlight.server.model.ApiScope
@@ -42,7 +41,6 @@ fun ApiScope.serveTalk() {
     authGate(optional = true) {
 
         sse(Api.Talk.Connect.path) {
-            // val identity = identity.getIdentityOrNull(call)
             val spaceId = call.parameters["id"]?.let { Uuid.parse(it) }
             val space = call.parameters["space"]?.let { SpaceType.from(it) }
             if (spaceId == null || space == null) {
@@ -68,11 +66,13 @@ fun ApiScope.serveTalk() {
                 }
             }
         }
+    }
 
+    authGate {
         postApi(Api.Talk.CreateComment) {
-            val identity = call.getIdentityOrNull()
+            val identity = call.getIdentity()
             val comment = it.data
-            val commentId = dao.talk.writeComment(comment, identity?.callerId)
+            val commentId = dao.talk.writeComment(comment, identity.callerId)
             // td: move off thread
             spaceLocks.withLock {
                 val space = clientSpaces[comment.spaceId] ?: return@withLock
@@ -80,17 +80,17 @@ fun ApiScope.serveTalk() {
             }
             Ok(commentId)
         }
-    }
 
-    authGate {
         postApi(Api.Talk.UpdateComment) {
             val identity = call.getIdentity()
             val comment = it.data
             val result = dao.talk.updateComment(comment, identity.callerId)
             // td: move off thread
-            spaceLocks.withLock {
-                val space = clientSpaces[comment.spaceId] ?: return@withLock
-                space.sendUpdatedComment(comment)
+            if (result) {
+                spaceLocks.withLock {
+                    val space = clientSpaces[comment.spaceId] ?: return@withLock
+                    space.sendUpdatedComment(comment)
+                }
             }
 
             Ok(result)

@@ -48,12 +48,12 @@ class TalkSpace(
         return --clientCount == 0
     }
 
-    suspend fun sendNewComment(commentId: CommentId, comment: NewComment, identity: Identity?) {
+    suspend fun sendNewComment(commentId: CommentId, comment: NewComment, identity: Identity) {
         val comment = Comment(
             commentId = commentId,
             parentId = comment.parentId,
-            username = identity?.username,
-            thumb = identity?.starId?.let { readThumb(it) },
+            username = identity.username,
+            thumb = readThumb(identity.starId),
             text = comment.text,
             lightCount = 0,
             replyCount = 0,

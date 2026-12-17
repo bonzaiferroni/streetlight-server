@@ -13,6 +13,7 @@ import streetlight.model.data.UpdatedComment
 import streetlight.server.db.tables.CommentTable
 import streetlight.server.seedGalaxy
 import streetlight.server.toDataOrThrow
+import streetlight.server.toProblemOrThrow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -30,6 +31,16 @@ class TalkApiTest : ApiTest() {
         assertEquals(1, comments.size, "the galaxy should hold the comment")
         assertEquals(Username("alice"), comments.single().username, "the comment should name its author")
         assertEquals(TEXT, comments.single().text.value)
+    }
+
+    @Test
+    fun `a signed-out user cannot comment`() = runApiTest {
+        val starId = registerUser("alice")
+        val galaxyId = server.seedGalaxy(starId)
+
+        postApi(Api.Talk.CreateComment, NewComment(galaxyId.value, SpaceType.Galaxy, null, TEXT.toMarkdown())).toProblemOrThrow()
+
+        assertEquals(0, commentCount(), "a signed-out user should leave no comment behind")
     }
 
     @Test
@@ -65,6 +76,8 @@ class TalkApiTest : ApiTest() {
         assertEquals(true, updatedByAuthor, "the author should edit the comment")
         assertEquals("Alice's edit", textOf(commentId), "the comment should hold the new text")
     }
+
+    private fun commentCount() = transaction { CommentTable.selectAll().count().toInt() }
 
     private fun textOf(commentId: CommentId) = transaction {
         CommentTable.selectAll().where { CommentTable.id.eq(commentId.value) }.single()[CommentTable.text].value
