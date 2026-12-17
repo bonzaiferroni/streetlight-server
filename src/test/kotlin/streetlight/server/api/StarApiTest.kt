@@ -1,5 +1,13 @@
 package streetlight.server.api
 
+import kampfire.api.obfuscatePassword
+import klutch.server.generateToken
+import streetlight.server.TestDefault
+import streetlight.model.data.EmailStatus
+import kampfire.model.SignUpRequest
+import kampfire.model.AccountUpgradeRequest
+import kampfire.model.AccountType
+import kampfire.api.UserApi
 import kampfire.api.EmailAddress
 import kampfire.api.Username
 import org.jetbrains.exposed.v1.core.eq
@@ -70,6 +78,30 @@ class StarApiTest : ApiTest() {
 
     private fun taglineOf(username: String) = transaction {
         StarTable.selectAll().where { StarTable.username.eq(username) }.single()[StarTable.tagline]
+    }
+
+    @Test
+    fun `a guest who registers with an email becomes registered with the email awaiting verification`() = runApiTest {
+        val request = SignUpRequest(Username("alice"), null, null, AccountType.Guest, stayLoggedIn = true)
+        val guestId = server.authorizer.createGuestUser(request, generateToken()).toDataOrThrow()
+        signIn(server.authorizer.authorizeNewAccount(guestId, stayLoggedIn = true))
+        val email = EmailAddress("alice@gmail.com")
+
+        postApi(UserApi.AccountUpgrade, AccountUpgradeRequest(TestDefault.password.obfuscatePassword(), email)).toDataOrThrow()
+
+        val account = getApi(Api.Stars.ReadAccount).toDataOrThrow()
+        assertEquals(AccountType.Registered, account.accountType, "the guest should be registered")
+        assertEquals(email, account.email, "the account should hold the email")
+        assertEquals(EmailStatus.Unverified, account.emailStatus, "the email should await verification")
+    }
+
+    @Test
+    fun `a username that differs only by case is taken`() = runApiTest {
+        registerUser("alice")
+
+        postApi(UserApi.Create, SignUpRequest(Username("Alice"), null, null, AccountType.Guest, stayLoggedIn = true)).toProblemOrThrow()
+
+        assertEquals(0, userCount("Alice"), "no second account should be made")
     }
 
     private fun userCount(username: String) = transaction {
