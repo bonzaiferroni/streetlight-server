@@ -22,6 +22,7 @@ Every configure function is called from `Application.module()`. That function is
 
 | Position | Reason |
 |---|---|
+| `XForwardedHeaders` before `configureRateLimits` | Rate limit keys read the caller's address, which is nginx's without it |
 | `configureRateLimits` before `configureAuth` | Rate limit keys read the session principal |
 | `configureSerialization` before `serveApi` | Endpoints negotiate content on registration |
 | `configureDatabases` before `serveApi` | Endpoint bodies reach a live connection |

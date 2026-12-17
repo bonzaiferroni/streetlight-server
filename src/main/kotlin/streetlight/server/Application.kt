@@ -2,6 +2,7 @@ package streetlight.server
 
 import io.ktor.server.application.*
 import io.ktor.server.plugins.compression.*
+import io.ktor.server.plugins.forwardedheaders.XForwardedHeaders
 import io.ktor.server.sse.SSE
 import klutch.server.KoinProvider
 import klutch.server.configureAuth
@@ -67,6 +68,9 @@ fun Application.streetlightModule(
     install(Compression) {
         gzip { priority = 1.0 }
     }
+
+    // nginx appends the caller's address last; those before it are the caller's own claims
+    install(XForwardedHeaders) { useLastProxy() }
 
     configureRateLimits(config.withRateLimits)
     if (config.withDatabase) {
