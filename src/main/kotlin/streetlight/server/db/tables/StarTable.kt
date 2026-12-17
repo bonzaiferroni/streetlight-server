@@ -13,6 +13,7 @@ import klutch.db.jsonbConfig
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.dao.id.UuidTable
+import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.datetime.CurrentDateTime
 import org.jetbrains.exposed.v1.datetime.CurrentTimestamp
@@ -52,6 +53,10 @@ object StarTable: UuidTable("star"), ImageColumnTable {
     val activeAt = timestamp("active_at").defaultExpression(CurrentTimestamp)
     val createdAt = timestamp("created_at")
     val updatedAt = timestamp("updated_at")
+
+    init {
+        uniqueIndex("star_username_lower_unique", functions = listOf(username.lowerCase()))
+    }
 }
 
 fun List<Int>.toRoleSet() = map { ordinal -> UserRole.entries[ordinal] }.toSet()

@@ -7,6 +7,7 @@ import io.ktor.server.routing.RoutingContext
 import kampfire.api.Slug
 import kampfire.api.toSlug
 import kampfire.api.isValid
+import kampfire.model.AccountType
 import kampfire.model.CoreProblem
 import kampfire.model.HttpProblem
 import kampfire.model.Ok
@@ -29,6 +30,7 @@ import streetlight.model.data.City
 import streetlight.model.data.GalaxyConfig
 import streetlight.model.data.GalaxyEdit
 import streetlight.model.data.MarkId
+import streetlight.model.data.PostPermission
 import streetlight.model.data.EntityCursor
 
 fun ApiScope.serveGalaxies() {
@@ -149,8 +151,17 @@ fun ApiScope.serveGalaxies() {
         }
 
         postApi(Api.Galaxies.CreatePost) {
-            val callerId = call.getIdentity().callerId
-            dao.post.create(it.data, callerId).toOutcome()
+            val identity = call.getIdentity()
+            val galaxy = dao.galaxy.readGalaxy(it.data.galaxyId, identity.callerId) ?: return@postApi HttpProblem.NotFound
+            val isOpen = when (galaxy.postPermission) {
+                PostPermission.Guest -> true
+                PostPermission.Registered -> identity.accountType == AccountType.Registered
+                PostPermission.Host -> false
+            }
+            if (!isOpen && !identity.isAdmin && !dao.galaxy.isHost(galaxy.galaxyId, identity.callerId)) {
+                return@postApi HttpProblem.NotAuthorized
+            }
+            dao.post.create(it.data, identity.callerId).toOutcome()
         }
 
         postApi(Api.Galaxies.UpdateMark) {
