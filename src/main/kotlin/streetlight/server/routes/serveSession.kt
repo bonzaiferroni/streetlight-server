@@ -72,12 +72,6 @@ fun ApiScope.serveSession() {
         Ok(service.generateUsername())
     }
 
-    rateLimit(RateLimits.SignUp) {
-        postApi(UserApi.CheckUsernameExists) {
-            Ok(service.checkUsernameExists(it.data))
-        }
-    }
-
     getApi(UserApi.Login.CheckGuest) {
         val outcome = when (val token = call.request.cookies[GUEST_COOKIE_NAME]) {
             null -> Ok(null)
