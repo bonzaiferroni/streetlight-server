@@ -29,7 +29,6 @@ fun Application.serveApi(server: ServerScope) {
             serveGalaxies()
             serveStars()
             serveLocations()
-            serveSongs()
             serveRenditions()
             serveGtfs()
             serveRequests()

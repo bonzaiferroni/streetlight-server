@@ -17,7 +17,6 @@ import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.bind
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
-import streetlight.server.db.dao.SongDao
 import streetlight.server.db.dao.StarSessionDao
 import streetlight.server.model.AppEmail
 import streetlight.server.service.ConnectionService
@@ -72,7 +71,6 @@ fun buildTestServer(
             single { Authorizer(get()) }
             single { ConnectionService() }
             single { OmniService(get()) }
-            single { SongDao() }
         })
     }.koin
 

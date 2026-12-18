@@ -9,7 +9,6 @@ import klutch.environment.readEnvFromPath
 import klutch.environment.readEnvFromPathOrNull
 import klutch.server.Authorizer
 import org.koin.dsl.module
-import streetlight.server.db.dao.SongDao
 import klutch.server.ProviderScope
 import klutch.server.provide
 import kotlinx.coroutines.CoroutineScope
@@ -45,7 +44,6 @@ val serverModule = module {
     single { OmniService(get()) }
 
     // other
-    single { SongDao() }
 }
 
 val ProviderScope.dao get() = provide<DaoFacade>()

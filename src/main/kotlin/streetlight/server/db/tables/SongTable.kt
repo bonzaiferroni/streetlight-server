@@ -1,56 +1,49 @@
 package streetlight.server.db.tables
 
-import klutch.db.jsonbConfig
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.dao.id.UuidTable
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.datetime.timestamp
-import org.jetbrains.exposed.v1.json.jsonb
-import streetlight.model.data.SongLegacy
-import streetlight.model.data.SongNotation
+import klutch.db.model.CallerId
+import streetlight.model.music.Song
 import streetlight.server.utils.toRecordId
-import streetlight.server.utils.toRecordIdOrNull
+import java.text.Normalizer
+import kotlin.time.Clock
 
+/**
+ * The songs that musics are of, each the one row for its title and artist, whoever shares a music of it. A song names
+ * the star whose original it is, or none.
+ */
 object SongTable : UuidTable("song") {
     val starId = reference("star_id", StarTable, onDelete = ReferenceOption.SET_NULL).nullable()
-    val name = text("title")
+    val title = text("title")
     val artist = text("artist")
-    val notation = jsonb<SongNotation>("notation", jsonbConfig).nullable()
-    val tempo = integer("tempo").nullable()
-    val capo = integer("capo").nullable()
-    val inRotation = bool("in_rotation").default(true)
-    val updatedAt = timestamp("updated_at")
+    val matchKey = text("match_key").uniqueIndex()
     val createdAt = timestamp("created_at")
 }
 
-fun ResultRow.toSong() = SongLegacy(
+fun ResultRow.toSong() = Song(
     songId = toRecordId(SongTable.id),
-    starId = toRecordIdOrNull(SongTable.starId),
-    title = this[SongTable.name],
+    title = this[SongTable.title],
     artist = this[SongTable.artist],
-    notation = this[SongTable.notation],
-    tempo = this[SongTable.tempo],
-    capo = this[SongTable.capo],
-    inRotation = this[SongTable.inRotation],
-    updatedAt = this[SongTable.updatedAt],
-    createdAt = this[SongTable.createdAt],
 )
 
-// Updaters
-fun UpdateBuilder<*>.createSong(song: SongLegacy) {
+fun UpdateBuilder<*>.createSong(song: Song, starId: CallerId?) {
     this[SongTable.id] = song.songId.value
-    this[SongTable.starId] = song.starId?.value
-    this[SongTable.createdAt] = song.createdAt
-    updateSong(song)
+    this[SongTable.starId] = starId?.value
+    this[SongTable.title] = song.title
+    this[SongTable.artist] = song.artist
+    this[SongTable.matchKey] = songMatchKeyOf(song.title, song.artist)
+    this[SongTable.createdAt] = Clock.System.now()
 }
 
-fun UpdateBuilder<*>.updateSong(song: SongLegacy) {
-    this[SongTable.name] = song.title
-    this[SongTable.artist] = song.artist
-    this[SongTable.notation] = song.notation
-    this[SongTable.tempo] = song.tempo
-    this[SongTable.capo] = song.capo
-    this[SongTable.inRotation] = song.inRotation
-    this[SongTable.updatedAt] = song.updatedAt
+/** The key that spellings of one song share: [title] and [artist] without case, punctuation or extra spaces. */
+fun songMatchKeyOf(title: String, artist: String) = listOf(title, artist).joinToString("|") { text ->
+    val normal = Normalizer.normalize(text, Normalizer.Form.NFC).lowercase().trim()
+    val words = normal.filter { it.isLetterOrDigit() || it.isWhitespace() }.split(WHITESPACE).filter { it.isNotEmpty() }
+    // a title of punctuation alone is matched as written
+    words.joinToString(" ").ifEmpty { normal }
 }
+
+private val WHITESPACE = Regex("\\s+")
