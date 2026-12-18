@@ -35,6 +35,8 @@ class DaoFacade(
     val post: PostTableDao = PostTableDao(),
     val earth: EarthDao = EarthDao(),
     val event: EventTableDao = EventTableDao(),
+    val song: SongTableDao = SongTableDao(),
+    val music: MusicTableDao = MusicTableDao(song),
     val rendition: RenditionTableDao = RenditionTableDao(),
     val spark: SparkTableDao = SparkTableDao(),
     val skill: SkillTableDao = SkillTableDao(),

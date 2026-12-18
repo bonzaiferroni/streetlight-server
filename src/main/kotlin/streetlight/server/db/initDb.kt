@@ -55,6 +55,8 @@ internal val dbTables = listOf(
     LocationTable,
     EventTable,
     SongTable,
+    MusicTable,
+    TrackTable,
     RenditionTable,
     RequestTable,
     SessionTable,
@@ -144,6 +146,7 @@ private val syncValueTriggers get() = listOf(
     mediaUsernameSync,
     feedbackUsernameSync,
     skillUsernameSync,
+    musicUsernameSync,
 )
 
 fun connectDb(url: String, user: String, password: String) = Database.connect(
