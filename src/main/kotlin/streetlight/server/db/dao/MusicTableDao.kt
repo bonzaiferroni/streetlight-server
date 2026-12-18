@@ -48,7 +48,6 @@ class MusicTableDao(private val songDao: SongTableDao): DbService() {
     suspend fun share(content: MusicShareContent, callerId: CallerId): MusicShareContent? = dbQuery {
         val music = content.music
         val musicId = music.musicId
-        require(content.tracks.all { it.musicId == musicId }) { "track of another music" }
 
         val held = MusicTable.selectAll().where { MusicTable.id.eq(musicId) }.singleOrNull()
         if (held == null) {

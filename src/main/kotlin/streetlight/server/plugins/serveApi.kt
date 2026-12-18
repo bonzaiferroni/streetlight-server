@@ -57,6 +57,7 @@ fun Application.serveApi(server: ServerScope) {
             serveMessages()
             serveSellers()
             serveOfferings()
+            serveMusic()
             serveSkills()
             servePayments()
             serveSystem()
