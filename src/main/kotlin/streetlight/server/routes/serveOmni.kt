@@ -2,6 +2,8 @@
 
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import streetlight.server.service.ConnectionExit
 import streetlight.server.service.ConnectionMessage
 import io.ktor.server.application.ApplicationCall
@@ -39,41 +41,43 @@ fun ApiScope.serveOmni() {
     val connectionService = provide<ConnectionService>()
 
     authGate {
-        sse(Api.Omni.Log.path) {
-            heartbeat {
-                period = 30.seconds
-                event = ServerSentEvent(comments = "ping")
-            }
-
-            val principal = call.principal<SessionIdentity>() ?: error("principal not found")
-            val sessionId = principal.session.sessionId
-            val starId = principal.identity.starId
-            val connectionId = Uuid.random()
-            val eventFlow = connectionService.openConnection(starId, connectionId)
-
-            try {
-                if (call.getLastEventId() == null) {
-                    sendMessage(OmniHistory(dao.omni.readHistory(20)), eventId = "connected")
+        rateLimit(RateLimits.Connections) {
+            sse(Api.Omni.Log.path) {
+                heartbeat {
+                    period = 30.seconds
+                    event = ServerSentEvent(comments = "ping")
                 }
 
-                eventFlow.takeWhile { it !is ConnectionExit || it.sessionId != sessionId }
-                    .collect { event ->
-                        when (event) {
-                            is ConnectionMessage -> {
-                                when (val message = event.message) {
-                                    is OmniHistory -> {}
-                                    else -> {
-                                        println("sending message: $connectionId")
-                                        sendMessage(message)
-                                    }
-                                }
-                            }
-                            is ConnectionExit -> {}
-                        }
+                val principal = call.principal<SessionIdentity>() ?: error("principal not found")
+                val sessionId = principal.session.sessionId
+                val starId = principal.identity.starId
+                val connectionId = Uuid.random()
+                val eventFlow = connectionService.openConnection(starId, connectionId)
+
+                try {
+                    if (call.getLastEventId() == null) {
+                        sendMessage(OmniHistory(dao.omni.readHistory(20)), eventId = "connected")
                     }
 
-            } finally {
-                connectionService.closeConnection(starId, connectionId)
+                    eventFlow.takeWhile { it !is ConnectionExit || it.sessionId != sessionId }
+                        .collect { event ->
+                            when (event) {
+                                is ConnectionMessage -> {
+                                    when (val message = event.message) {
+                                        is OmniHistory -> {}
+                                        else -> {
+                                            println("sending message: $connectionId")
+                                            sendMessage(message)
+                                        }
+                                    }
+                                }
+                                is ConnectionExit -> {}
+                            }
+                        }
+
+                } finally {
+                    connectionService.closeConnection(starId, connectionId)
+                }
             }
         }
     }

@@ -1,5 +1,7 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import klutch.server.authGate
 import klutch.server.getApi
 import klutch.server.postApi
@@ -30,12 +32,16 @@ fun ApiScope.serveOfferings() {
             readStarOfferings(call.getIdentity().starId)
         }
 
-        postApi(Api.Offerings.Create) {
-            createOffering(call.getIdentity().callerId, it.data)
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Offerings.Create) {
+                createOffering(call.getIdentity().callerId, it.data)
+            }
         }
 
-        postApi(Api.Offerings.Update) {
-            updateOffering(call.getIdentity().callerId, it.data)
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Offerings.Update) {
+                updateOffering(call.getIdentity().callerId, it.data)
+            }
         }
     }
 }

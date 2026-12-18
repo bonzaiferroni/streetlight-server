@@ -1,5 +1,7 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import kampfire.model.toOutcome
 import klutch.server.authGate
 import klutch.server.getApi
@@ -20,8 +22,10 @@ fun ApiScope.servePayments() {
             dao.customer.readStarCustomers(call.getIdentity().starId).toOutcome()
         }
 
-        postApi(Api.Payments.Create) {
-            createPayment(call.getIdentity().callerId, it.data)
+        rateLimit(RateLimits.Payments) {
+            postApi(Api.Payments.Create) {
+                createPayment(call.getIdentity().callerId, it.data)
+            }
         }
     }
 }

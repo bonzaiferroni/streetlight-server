@@ -1,5 +1,10 @@
 package streetlight.server.routes
 
+import io.ktor.server.sse.heartbeat
+import io.ktor.sse.ServerSentEvent
+import kotlin.time.Duration.Companion.seconds
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.sse.sse
@@ -40,28 +45,36 @@ fun ApiScope.serveTalk() {
 
     authGate(optional = true) {
 
-        sse(Api.Talk.Connect.path) {
-            val spaceId = call.parameters["id"]?.let { Uuid.parse(it) }
-            val space = call.parameters["space"]?.let { SpaceType.from(it) }
-            if (spaceId == null || space == null) {
-                call.respond(HttpStatusCode.BadRequest)
-                return@sse
-            }
-
-            val clientSpace = spaceLocks.withLock {
-                clientSpaces.getOrPut(spaceId) { TalkSpace(spaceId, space, dao) }
-            }
-
-            try {
-                clientSpace.addClient()
-                clientSpace.messageFlow.collect { message ->
-                    send(message.encode())
+        rateLimit(RateLimits.Connections) {
+            sse(Api.Talk.Connect.path) {
+                // keeps a quiet connection from being closed by nginx
+                heartbeat {
+                    period = 30.seconds
+                    event = ServerSentEvent(comments = "ping")
                 }
-            } finally {
-                spaceLocks.withLock {
-                    val isEmpty = clientSpace.removeClient()
-                    if (isEmpty) {
-                        clientSpaces.remove(spaceId)
+
+                val spaceId = call.parameters["id"]?.let { Uuid.parse(it) }
+                val space = call.parameters["space"]?.let { SpaceType.from(it) }
+                if (spaceId == null || space == null) {
+                    call.respond(HttpStatusCode.BadRequest)
+                    return@sse
+                }
+
+                val clientSpace = spaceLocks.withLock {
+                    clientSpaces.getOrPut(spaceId) { TalkSpace(spaceId, space, dao) }
+                }
+
+                try {
+                    clientSpace.addClient()
+                    clientSpace.messageFlow.collect { message ->
+                        send(message.encode())
+                    }
+                } finally {
+                    spaceLocks.withLock {
+                        val isEmpty = clientSpace.removeClient()
+                        if (isEmpty) {
+                            clientSpaces.remove(spaceId)
+                        }
                     }
                 }
             }
@@ -69,16 +82,18 @@ fun ApiScope.serveTalk() {
     }
 
     authGate {
-        postApi(Api.Talk.CreateComment) {
-            val identity = call.getIdentity()
-            val comment = it.data
-            val commentId = dao.talk.writeComment(comment, identity.callerId)
-            // td: move off thread
-            spaceLocks.withLock {
-                val space = clientSpaces[comment.spaceId] ?: return@withLock
-                space.sendNewComment(commentId, comment, identity)
+        rateLimit(RateLimits.Posting) {
+            postApi(Api.Talk.CreateComment) {
+                val identity = call.getIdentity()
+                val comment = it.data
+                val commentId = dao.talk.writeComment(comment, identity.callerId)
+                // td: move off thread
+                spaceLocks.withLock {
+                    val space = clientSpaces[comment.spaceId] ?: return@withLock
+                    space.sendNewComment(commentId, comment, identity)
+                }
+                Ok(commentId)
             }
-            Ok(commentId)
         }
 
         postApi(Api.Talk.UpdateComment) {

@@ -1,15 +1,15 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import streetlight.server.service.OmniService
 import streetlight.server.service.readLocationContent
 import streetlight.server.service.readLocationUpdaterContent
 import streetlight.server.service.readGatherStatus
 import io.ktor.server.routing.RoutingCall
 import kabinet.console.globalConsole
-import kampfire.model.GeoPoint
 import kampfire.model.HttpProblem
 import kampfire.model.Ok
-import kampfire.model.kilometers
 import kampfire.model.toOutcome
 import klutch.db.model.Identity
 import klutch.server.*
@@ -31,7 +31,7 @@ fun ApiScope.serveLocations() {
         val query = readParam(endpoint.query)
         val city = readParam(endpoint.city)?.takeIf { it.isNotBlank() }
         val state = readParam(endpoint.state)?.takeIf { it.isNotBlank() }
-        val limit = readParam(endpoint.limit)
+        val limit = readParam(endpoint.limit).coerceAtMost(50)
 
         if (query.isBlank()) {
             emptyList()
@@ -53,17 +53,8 @@ fun ApiScope.serveLocations() {
     }
 
     getApi(Api.Locations.ReadTop) { endpoint ->
-        val count = readParam(endpoint.count)
+        val count = readParam(endpoint.count).coerceAtMost(50)
         dao.location.readTop(count).toOutcome()
-    }
-
-    getApi(Api.Locations.QueryPoint, GeoPoint::fromQuery) {
-        val sent = it.data
-        dao.location.readNearbyLocations(sent, 1.kilometers).toOutcome()
-    }
-
-    postApi(Api.Locations.QueryBounds) { request ->
-        dao.location.readLocationsInBounds(request.data).toOutcome()
     }
 
     authGate(optional = true) {
@@ -95,17 +86,21 @@ fun ApiScope.serveLocations() {
 
     authGate {
 
-        postApi(Api.Locations.CreateLocation) { request ->
-            val edit = request.data
-            val identity = call.getIdentity()
-            createLocation(identity.callerId, edit)
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Locations.CreateLocation) { request ->
+                val edit = request.data
+                val identity = call.getIdentity()
+                createLocation(identity.callerId, edit)
+            }
         }
 
-        postApi(Api.Locations.UpdateLocation) { request ->
-            val edit = request.data
-            val locationId = requireNotNull(edit.locationId)
-            val identity = call.getIdentity()
-            updateLocation(locationId, identity.callerId, edit, isAdmin = identity.isAdmin)
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Locations.UpdateLocation) { request ->
+                val edit = request.data
+                val locationId = requireNotNull(edit.locationId)
+                val identity = call.getIdentity()
+                updateLocation(locationId, identity.callerId, edit, isAdmin = identity.isAdmin)
+            }
         }
 
         getApi(Api.Locations.ReadHosted) {

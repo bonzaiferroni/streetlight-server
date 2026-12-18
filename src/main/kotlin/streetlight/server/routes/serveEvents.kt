@@ -1,5 +1,7 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import streetlight.server.service.OmniService
 import streetlight.server.service.createEvent
 import streetlight.server.service.readEventUpdaterContent
@@ -86,31 +88,35 @@ fun ApiScope.serveEvents() {
 //            return block(imageSet).toResponse()
 //        }
 
-        postApi(Api.Events.CreateEvent) { request ->
-            val identity = call.getIdentity()
-            val edit = request.data
-            val title = requireNotNull(edit.title)
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Events.CreateEvent) { request ->
+                val identity = call.getIdentity()
+                val edit = request.data
+                val title = requireNotNull(edit.title)
 
-            createEvent(identity.callerId, edit).also { outcome ->
-                if (outcome is Ok) {
-                    val slug = outcome.data.slug
-                    omni.sendEventCreated(title, slug, identity.username)
+                createEvent(identity.callerId, edit).also { outcome ->
+                    if (outcome is Ok) {
+                        val slug = outcome.data.slug
+                        omni.sendEventCreated(title, slug, identity.username)
+                    }
                 }
             }
         }
 
-        postApi(Api.Events.UpdateEvent) { request ->
-            val identity = call.getIdentity()
-            val edit = request.data
-            val title = requireNotNull(edit.title)
-            val eventId = requireNotNull(edit.eventId)
-            dao.event.readEvent(eventId, identity.callerId) ?: return@postApi HttpProblem.NotFound
-            if (!dao.event.canEdit(eventId, identity.callerId)) return@postApi HttpProblem.NotAuthorized
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Events.UpdateEvent) { request ->
+                val identity = call.getIdentity()
+                val edit = request.data
+                val title = requireNotNull(edit.title)
+                val eventId = requireNotNull(edit.eventId)
+                dao.event.readEvent(eventId, identity.callerId) ?: return@postApi HttpProblem.NotFound
+                if (!dao.event.canEdit(eventId, identity.callerId)) return@postApi HttpProblem.NotAuthorized
 
-            updateEvent(eventId, identity.callerId, edit).also { outcome ->
-                if (outcome is Ok) {
-                    val slug = outcome.data.slug
-                    omni.sendEventUpdated(title, slug, identity.username)
+                updateEvent(eventId, identity.callerId, edit).also { outcome ->
+                    if (outcome is Ok) {
+                        val slug = outcome.data.slug
+                        omni.sendEventUpdated(title, slug, identity.username)
+                    }
                 }
             }
         }

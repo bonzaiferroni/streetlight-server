@@ -1,5 +1,7 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import streetlight.server.service.checkImageAndStore
 import streetlight.server.service.readStarContent
 import kampfire.model.Ok
@@ -36,12 +38,14 @@ fun ApiScope.serveStars() {
             dao.star.readStar(identity.username, null).toOutcome()
         }
 
-        postApi(Api.Stars.UpdateProfile) { request ->
-            val edit = request.data
-            val callerId = call.getIdentity().callerId
-            val image = checkImageAndStore(callerId, callerId, edit.image, StarTable)
-                .toDataOr { return@postApi it }
-            dao.star.updateProfile(callerId, edit.copy(image = image)).toOutcome()
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Stars.UpdateProfile) { request ->
+                val edit = request.data
+                val callerId = call.getIdentity().callerId
+                val image = checkImageAndStore(callerId, callerId, edit.image, StarTable)
+                    .toDataOr { return@postApi it }
+                dao.star.updateProfile(callerId, edit.copy(image = image)).toOutcome()
+            }
         }
 
         postApi(Api.Stars.EditLight) {

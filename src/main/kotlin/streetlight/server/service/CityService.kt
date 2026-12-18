@@ -30,8 +30,7 @@ suspend fun DataScope.readOrCreateCity(name: String?, state: String?): CityId? {
     }
 
     // td: handle multiple name/state cities
-    val city = client.osm.readCity(name, state)?.toCity() ?: return null
-    return dao.city.createCity(city)
+    return dao.city.createCity(osmCity.toCity())
 }
 
 /** Updates a city with [edit], storing a new image. Fails for a blank or taken name. */

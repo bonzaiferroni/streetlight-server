@@ -1,5 +1,7 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.server.websocket.webSocket
@@ -26,94 +28,96 @@ fun ApiScope.serveSpiritVision() {
     val connections = LinkedHashSet<SpiritConnection>()
     val connectionsMutex = Mutex()
 
-    webSocket(Api.Posts.SpiritVision.path) {
-        var connection: SpiritConnection? = null
+    rateLimit(RateLimits.Connections) {
+        webSocket(Api.Posts.SpiritVision.path) {
+            var connection: SpiritConnection? = null
 
-        suspend fun gatherRecipients(pos: GeoPoint): List<SpiritConnection> {
-            return connectionsMutex.withLock {
-                connections.asSequence()
-                    .filter { it !== connection }
-                    .filter { it.spirit.position.distanceTo(pos) <= 50.kilometers }
-                    .toList()
-            }
-        }
-
-        suspend fun moveSpirit(pos: GeoPoint) {
-            val connection = connection ?: return
-            connection.spirit = connection.spirit.copy(position = pos)
-
-            val recipients = gatherRecipients(pos)
-            val kindred = connection.kindred
-            val spirit = connection.spirit
-
-            val deltaText = SpiritFrame.Position(spirit.spiritId, pos).encode()
-            var initialText: String? = null
-
-            recipients.forEach { recipient ->
-                val otherSpirit = recipient.spirit
-
-                if (kindred.add(otherSpirit.spiritId)) {
-                    // introduce clients to each other
-                    val payload = initialText ?: SpiritFrame.Initial(spirit).encode()
-                        .also { initialText = it }
-                    val otherPayload = SpiritFrame.Initial(otherSpirit).encode()
-                    recipient.kindred.add(spirit.spiritId)
-
-                    launch {
-                        recipient.session.trySend(payload)
-                    }
-                    launch {
-                        connection.session.trySend(otherPayload)
-                    }
-                } else {
-                    launch {
-                        recipient.session.trySend(deltaText)
-                    }
+            suspend fun gatherRecipients(pos: GeoPoint): List<SpiritConnection> {
+                return connectionsMutex.withLock {
+                    connections.asSequence()
+                        .filter { it !== connection }
+                        .filter { it.spirit.position.distanceTo(pos) <= 50.kilometers }
+                        .toList()
                 }
             }
-        }
 
-        try {
-            for (frame in incoming) {
-                val text = (frame as? Frame.Text)?.readText() ?: continue
+            suspend fun moveSpirit(pos: GeoPoint) {
+                val connection = connection ?: return
+                connection.spirit = connection.spirit.copy(position = pos)
 
-                val msg = try {
-                    text.decode()
-                } catch (e: Exception) {
-                    close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "Bad message JSON"))
-                    return@webSocket
-                }
+                val recipients = gatherRecipients(pos)
+                val kindred = connection.kindred
+                val spirit = connection.spirit
 
-                when (msg) {
-                    is SpiritFrame.Initial -> {
-                        if (connection != null) {
-                            close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "Already initialized"))
-                            return@webSocket
+                val deltaText = SpiritFrame.Position(spirit.spiritId, pos).encode()
+                var initialText: String? = null
+
+                recipients.forEach { recipient ->
+                    val otherSpirit = recipient.spirit
+
+                    if (kindred.add(otherSpirit.spiritId)) {
+                        // introduce clients to each other
+                        val payload = initialText ?: SpiritFrame.Initial(spirit).encode()
+                            .also { initialText = it }
+                        val otherPayload = SpiritFrame.Initial(otherSpirit).encode()
+                        recipient.kindred.add(spirit.spiritId)
+
+                        launch {
+                            recipient.session.trySend(payload)
                         }
-
-                        connection = SpiritConnection(this, msg.spirit)
-
-                        connectionsMutex.withLock {
-                            connections.add(connection)
+                        launch {
+                            connection.session.trySend(otherPayload)
                         }
-
-                        console.info { "Spirit connected: ${msg.spirit.name} (${msg.spirit.spiritId.value})" }
-                        moveSpirit(msg.spirit.position)
-                    }
-                    is SpiritFrame.Position -> {
-                        moveSpirit(msg.pos)
+                    } else {
+                        launch {
+                            recipient.session.trySend(deltaText)
+                        }
                     }
                 }
             }
-        } catch (e: Exception) {
-            console.error(e) {"Error in serveMap websocket" }
-        } finally {
-            val conn = connection
-            if (conn != null) {
-                connectionsMutex.withLock {
-                    connections.remove(conn)
+
+            try {
+                for (frame in incoming) {
+                    val text = (frame as? Frame.Text)?.readText() ?: continue
+
+                    val msg = try {
+                        text.decode()
+                    } catch (e: Exception) {
+                        close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "Bad message JSON"))
+                        return@webSocket
+                    }
+
+                    when (msg) {
+                        is SpiritFrame.Initial -> {
+                            if (connection != null) {
+                                close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "Already initialized"))
+                                return@webSocket
+                            }
+
+                            connection = SpiritConnection(this, msg.spirit)
+
+                            connectionsMutex.withLock {
+                                connections.add(connection)
+                            }
+
+                            console.info { "Spirit connected: ${msg.spirit.name} (${msg.spirit.spiritId.value})" }
+                            moveSpirit(msg.spirit.position)
+                        }
+                        is SpiritFrame.Position -> {
+                            moveSpirit(msg.pos)
+                        }
+                    }
                 }
-                console.error { "Spirit disconnected: ${conn.spirit.name}" }
+            } catch (e: Exception) {
+                console.error(e) {"Error in serveMap websocket" }
+            } finally {
+                val conn = connection
+                if (conn != null) {
+                    connectionsMutex.withLock {
+                        connections.remove(conn)
+                    }
+                    console.error { "Spirit disconnected: ${conn.spirit.name}" }
+                }
             }
         }
     }

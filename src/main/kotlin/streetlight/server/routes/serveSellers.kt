@@ -1,5 +1,7 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.routing.get
 import kampfire.model.toDataOrNull
@@ -18,18 +20,24 @@ import streetlight.server.utils.starId
 
 fun ApiScope.serveSellers() {
     authGate {
-        postApi(Api.Sellers.Onboard) {
-            onboardSeller(call.getIdentity().starId, it.data)
+        rateLimit(RateLimits.Payments) {
+            postApi(Api.Sellers.Onboard) {
+                onboardSeller(call.getIdentity().starId, it.data)
+            }
         }
 
-        get(Api.Sellers.Onboard.Refresh.path) {
-            val url = refreshSellerLink(call.getIdentity().starId).toDataOrNull()?.value
-                ?: StarDashRoute(StarDashTab.ECommerce).toRelativePath()
-            call.respondRedirect(url)
+        rateLimit(RateLimits.Payments) {
+            get(Api.Sellers.Onboard.Refresh.path) {
+                val url = refreshSellerLink(call.getIdentity().starId).toDataOrNull()?.value
+                    ?: StarDashRoute(StarDashTab.ECommerce).toRelativePath()
+                call.respondRedirect(url)
+            }
         }
 
-        getApi(Api.Sellers.ReadStatus) {
-            readSellerStatus(call.getIdentity().starId)
+        rateLimit(RateLimits.Payments) {
+            getApi(Api.Sellers.ReadStatus) {
+                readSellerStatus(call.getIdentity().starId)
+            }
         }
     }
 }

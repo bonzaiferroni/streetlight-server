@@ -1,5 +1,7 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import streetlight.server.service.OmniService
 import streetlight.server.service.checkImageAndStore
 import streetlight.server.service.readGalaxyContent
@@ -95,30 +97,34 @@ fun ApiScope.serveGalaxies() {
             return block(city, edit.copy(image = image))
         }
 
-        postApi(Api.Galaxies.CreateGalaxy) {
-            val edit = it.data
-            val identity = call.getIdentity()
-            val slug = edit.slug?.takeIf { slug -> slug.isValid() } ?: return@postApi CoreProblem.InvalidSlug
-            galaxyEditProblemOrNull(edit)?.let { problem -> return@postApi problem }
-            if (!dao.galaxy.isSlugAvailable(slug)) return@postApi HttpProblem.Conflict
-            handleEdit(edit, identity) { city, edit ->
-                dao.galaxy.create(edit, identity.callerId, city).also { slug ->
-                    val name = requireNotNull(edit.name) { "name not found" }
-                    omni.sendGalaxyFounded(name, slug, identity.username)
-                }.toOk()
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Galaxies.CreateGalaxy) {
+                val edit = it.data
+                val identity = call.getIdentity()
+                val slug = edit.slug?.takeIf { slug -> slug.isValid() } ?: return@postApi CoreProblem.InvalidSlug
+                galaxyEditProblemOrNull(edit)?.let { problem -> return@postApi problem }
+                if (!dao.galaxy.isSlugAvailable(slug)) return@postApi HttpProblem.Conflict
+                handleEdit(edit, identity) { city, edit ->
+                    dao.galaxy.create(edit, identity.callerId, city).also { slug ->
+                        val name = requireNotNull(edit.name) { "name not found" }
+                        omni.sendGalaxyFounded(name, slug, identity.username)
+                    }.toOk()
+                }
             }
         }
 
-        postApi(Api.Galaxies.UpdateGalaxy) {
-            val edit = it.data
-            val identity = call.getIdentity()
-            val galaxyId = edit.galaxyId ?: return@postApi HttpProblem.BadRequest
-            if (!identity.isAdmin && !dao.galaxy.isHost(galaxyId, identity.callerId)) {
-                return@postApi HttpProblem.NotAuthorized
-            }
-            galaxyEditProblemOrNull(edit)?.let { problem -> return@postApi problem }
-            handleEdit(edit, identity) { city, edit ->
-                dao.galaxy.update(edit, city).toOk()
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Galaxies.UpdateGalaxy) {
+                val edit = it.data
+                val identity = call.getIdentity()
+                val galaxyId = edit.galaxyId ?: return@postApi HttpProblem.BadRequest
+                if (!identity.isAdmin && !dao.galaxy.isHost(galaxyId, identity.callerId)) {
+                    return@postApi HttpProblem.NotAuthorized
+                }
+                galaxyEditProblemOrNull(edit)?.let { problem -> return@postApi problem }
+                handleEdit(edit, identity) { city, edit ->
+                    dao.galaxy.update(edit, city).toOk()
+                }
             }
         }
 
@@ -150,18 +156,20 @@ fun ApiScope.serveGalaxies() {
             Ok(dao.post.removePost(postId, identity))
         }
 
-        postApi(Api.Galaxies.CreatePost) {
-            val identity = call.getIdentity()
-            val galaxy = dao.galaxy.readGalaxy(it.data.galaxyId, identity.callerId) ?: return@postApi HttpProblem.NotFound
-            val isOpen = when (galaxy.postPermission) {
-                PostPermission.Guest -> true
-                PostPermission.Registered -> identity.accountType == AccountType.Registered
-                PostPermission.Host -> false
+        rateLimit(RateLimits.Posting) {
+            postApi(Api.Galaxies.CreatePost) {
+                val identity = call.getIdentity()
+                val galaxy = dao.galaxy.readGalaxy(it.data.galaxyId, identity.callerId) ?: return@postApi HttpProblem.NotFound
+                val isOpen = when (galaxy.postPermission) {
+                    PostPermission.Guest -> true
+                    PostPermission.Registered -> identity.accountType == AccountType.Registered
+                    PostPermission.Host -> false
+                }
+                if (!isOpen && !identity.isAdmin && !dao.galaxy.isHost(galaxy.galaxyId, identity.callerId)) {
+                    return@postApi HttpProblem.NotAuthorized
+                }
+                dao.post.create(it.data, identity.callerId).toOutcome()
             }
-            if (!isOpen && !identity.isAdmin && !dao.galaxy.isHost(galaxy.galaxyId, identity.callerId)) {
-                return@postApi HttpProblem.NotAuthorized
-            }
-            dao.post.create(it.data, identity.callerId).toOutcome()
         }
 
         postApi(Api.Galaxies.UpdateMark) {

@@ -3,10 +3,8 @@ package streetlight.server.db.dao
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kampfire.api.Slug
 import kampfire.model.Distance
-import kampfire.model.GeoRect
 import kampfire.model.GeoPoint
 import klutch.db.DbService
-import klutch.db.inRect
 import klutch.db.isNearEq
 import klutch.db.mapFirstOrNull
 import klutch.db.model.CallerId
@@ -42,7 +40,6 @@ import streetlight.model.data.LocationId
 import streetlight.model.data.LocationLead
 import streetlight.model.data.ParseMode
 import streetlight.model.data.MapId
-import streetlight.model.data.LocationInfo
 import streetlight.server.db.tables.EventTable
 import streetlight.server.db.tables.LocationTable
 import klutch.db.tables.SlugRecord
@@ -261,17 +258,6 @@ class LocationTableDao : DbService() {
     suspend fun readNearbyLocations(point: GeoPoint, distance: Distance) = dbQuery {
         LocationTable.selectAll().withinRadius(LocationTable.geoPoint, point, distance)
             .map { it.toLocation() }
-    }
-
-    suspend fun readLocationsInBounds(bounds: GeoRect): List<LocationInfo> = dbQuery {
-        LocationTable.leftJoin(EventTable).selectAll()
-            .where { LocationTable.geoPoint.inRect(bounds) }
-            .toList()
-            .groupBy { it[LocationTable.id].toRecordId<LocationId>() }.map { (_, rows) ->
-                val location = rows.first().toLocation()
-                val events = rows.mapNotNull { row -> row.getOrNull(EventTable.id)?.let { row.toEvent() } }
-                LocationInfo(location, events)
-            }
     }
 
     /** The events url of a location and when its feed was last read, only one hosted by [hostId] when given. */

@@ -1,6 +1,7 @@
 package streetlight.server.plugins
 
 import kampfire.model.CoreProblem
+import kampfire.model.HttpProblem
 import kampfire.model.Ok
 import kampfire.model.toOutcome
 import io.ktor.server.plugins.ratelimit.rateLimit
@@ -15,6 +16,7 @@ fun ApiScope.serveFeedback() {
     authGate(optional = true) {
         rateLimit(RateLimits.Submissions) {
             postApi(Api.Feedback.Create) {
+                if (!it.data.isValid) return@postApi HttpProblem.BadRequest
                 val identity = call.getIdentityOrNull()
                 if (!dao.feedback.create(it.data, identity?.callerId)) return@postApi CoreProblem.Something
                 Ok(Unit)

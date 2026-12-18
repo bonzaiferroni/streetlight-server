@@ -1,5 +1,10 @@
 package streetlight.server.external
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.cio.CIO
@@ -35,7 +40,17 @@ class OSMMapReferenceClient(
         }
     }
 
-    override suspend fun search(point: GeoPoint): OSMLocation? =
+    // Nominatim allows one request a second from us, whoever asks
+    private val turn = Mutex()
+    private var lastCall = TimeSource.Monotonic.markNow() - 1.seconds
+
+    private suspend fun <T> takeTurn(block: suspend () -> T): T = turn.withLock {
+        val wait = 1.seconds - lastCall.elapsedNow()
+        if (wait.isPositive()) delay(wait)
+        try { block() } finally { lastCall = TimeSource.Monotonic.markNow() }
+    }
+
+    override suspend fun search(point: GeoPoint): OSMLocation? = takeTurn {
         client.get("https://nominatim.openstreetmap.org/reverse") {
             url {
                 parameters.append("lat", point.lat.toString())
@@ -44,8 +59,9 @@ class OSMMapReferenceClient(
                 parameters.append("addressdetails", "1")
             }
         }.body()
+    }
 
-    override suspend fun search(query: OSMQuery): List<OSMLocation>? =
+    override suspend fun search(query: OSMQuery): List<OSMLocation>? = takeTurn {
         client.get("https://nominatim.openstreetmap.org/search") {
             url {
                 query.query?.let { parameters.append("q", it) }
@@ -66,6 +82,7 @@ class OSMMapReferenceClient(
                 parameters.append("limit", query.limit.toString())
             }
         }.body()
+    }
 
     override suspend fun searchCity(query: String, country: String): List<OSMCity>? =
         search(OSMQuery(city = query, country = country))?.map { it.toOSMCity() }

@@ -1,5 +1,7 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import streetlight.server.service.readCityContent
 import kampfire.api.Slug
 import kampfire.api.toSlug
@@ -33,32 +35,34 @@ fun ApiScope.serveCity() {
         dao.city.readCity(it.data).toOutcome()
     }
 
-    getApi(Api.Cities.Search) { endpoint ->
-        val query = readParam(endpoint.query)
-        val country = readParam(endpoint.country)
-        val limit = readParamOrNull(endpoint.limit) ?: 10
+    rateLimit(RateLimits.CitySearch) {
+        getApi(Api.Cities.Search) { endpoint ->
+            val query = readParam(endpoint.query)
+            val country = readParam(endpoint.country)
+            val limit = readParamOrNull(endpoint.limit) ?: 10
 
-        val localities = if (query.isBlank()) {
-            dao.city.readTopCities()
-        } else {
-            val dbLocalities = dao.city.searchCities(query, limit)
-            if (dbLocalities.isNotEmpty() || query.length < 2) {
-                dbLocalities
+            val localities = if (query.isBlank()) {
+                dao.city.readTopCities()
             } else {
-                log("querying osm: $query")
-                val cities = osm.searchCity(query, country)?.filter { city ->
-                    dbLocalities.none { it.name == city.name && it.state == city.state && it.country == city.country }
-                }?.map { it.toCity() }?.takeIf { it.isNotEmpty() }
-                if (cities != null) {
-                    val osmLocalities = dao.city.createCities(cities)
-                    dbLocalities + osmLocalities.filter { it.name.startsWith(query, ignoreCase = true) }.take(limit - dbLocalities.size)
-                } else {
+                val dbLocalities = dao.city.searchCities(query, limit)
+                if (dbLocalities.isNotEmpty() || query.length < 2) {
                     dbLocalities
+                } else {
+                    log("querying osm: $query")
+                    val cities = osm.searchCity(query, country)?.filter { city ->
+                        dbLocalities.none { it.name == city.name && it.state == city.state && it.country == city.country }
+                    }?.map { it.toCity() }?.takeIf { it.isNotEmpty() }
+                    if (cities != null) {
+                        val osmLocalities = dao.city.createCities(cities)
+                        dbLocalities + osmLocalities.filter { it.name.startsWith(query, ignoreCase = true) }.take(limit - dbLocalities.size)
+                    } else {
+                        dbLocalities
+                    }
                 }
             }
-        }
 
-        Ok(localities)
+            Ok(localities)
+        }
     }
 
     authGate(optional = true) {
@@ -76,8 +80,10 @@ fun ApiScope.serveCity() {
     }
 
     authGate {
-        postApi(Api.Cities.UpdateCity) { request ->
-            updateCity(call.getIdentity().callerId, request.data)
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Cities.UpdateCity) { request ->
+                updateCity(call.getIdentity().callerId, request.data)
+            }
         }
     }
 }

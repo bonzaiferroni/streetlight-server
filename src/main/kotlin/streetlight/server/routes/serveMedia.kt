@@ -1,5 +1,7 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
+import streetlight.server.plugins.RateLimits
 import streetlight.server.service.checkImageAndStore
 import streetlight.server.service.checkMediaAudio
 import kampfire.api.toSlug
@@ -30,27 +32,31 @@ fun ApiScope.serveMedia() {
     }
 
     authGate {
-        postApi(Api.Medias.CreateMedia) { request ->
-            val edit = request.data
-            val identity = call.getIdentity()
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Medias.CreateMedia) { request ->
+                val edit = request.data
+                val identity = call.getIdentity()
 
-            val image = checkImageAndStore(identity.callerId, edit.mediaId, edit.image, MediaTable)
-                .toDataOr { return@postApi it }
-            val checked = checkMediaAudio(identity.callerId, edit.copy(image = image))
-                .toDataOr { return@postApi it }
+                val image = checkImageAndStore(identity.callerId, edit.mediaId, edit.image, MediaTable)
+                    .toDataOr { return@postApi it }
+                val checked = checkMediaAudio(identity.callerId, edit.copy(image = image))
+                    .toDataOr { return@postApi it }
 
-            dao.media.create(checked, identity.callerId).toOutcome()
+                dao.media.create(checked, identity.callerId).toOutcome()
+            }
         }
 
-        postApi(Api.Medias.UpdateMedia) { request ->
-            val edit = request.data
-            val identity = call.getIdentity()
-            val image = checkImageAndStore(identity.callerId, edit.mediaId, edit.image, MediaTable)
-                .toDataOr { return@postApi it }
-            val checked = checkMediaAudio(identity.callerId, edit.copy(image = image))
-                .toDataOr { return@postApi it }
+        rateLimit(RateLimits.Uploads) {
+            postApi(Api.Medias.UpdateMedia) { request ->
+                val edit = request.data
+                val identity = call.getIdentity()
+                val image = checkImageAndStore(identity.callerId, edit.mediaId, edit.image, MediaTable)
+                    .toDataOr { return@postApi it }
+                val checked = checkMediaAudio(identity.callerId, edit.copy(image = image))
+                    .toDataOr { return@postApi it }
 
-            dao.media.update(checked, identity.callerId).toOutcome()
+                dao.media.update(checked, identity.callerId).toOutcome()
+            }
         }
     }
 }

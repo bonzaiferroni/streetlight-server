@@ -72,8 +72,10 @@ fun ApiScope.serveSession() {
         Ok(service.generateUsername())
     }
 
-    postApi(UserApi.CheckUsernameExists) {
-        Ok(service.checkUsernameExists(it.data))
+    rateLimit(RateLimits.SignUp) {
+        postApi(UserApi.CheckUsernameExists) {
+            Ok(service.checkUsernameExists(it.data))
+        }
     }
 
     getApi(UserApi.Login.CheckGuest) {
