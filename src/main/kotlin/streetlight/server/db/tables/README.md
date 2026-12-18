@@ -102,6 +102,7 @@ A paged read is limited to `EntityCursor.DefaultLimit`.
 |---|---|
 | Instant | timestamp |
 | enum class | `enumeration`, stored by ordinal. An enum stored this way only ever has entries appended, never reordered or removed |
+| enum class also written by name elsewhere, such as `Mode` in music json | `enumerationByName`, whose entries are never renamed or removed |
 
 ## Image Columns
 

@@ -10,9 +10,10 @@ import org.jetbrains.exposed.v1.json.jsonb
 import streetlight.model.data.SongLegacy
 import streetlight.model.data.SongNotation
 import streetlight.server.utils.toRecordId
+import streetlight.server.utils.toRecordIdOrNull
 
 object SongTable : UuidTable("song") {
-    val starId = reference("star_id", StarTable, onDelete = ReferenceOption.CASCADE)
+    val starId = reference("star_id", StarTable, onDelete = ReferenceOption.SET_NULL).nullable()
     val name = text("title")
     val artist = text("artist")
     val notation = jsonb<SongNotation>("notation", jsonbConfig).nullable()
@@ -25,7 +26,7 @@ object SongTable : UuidTable("song") {
 
 fun ResultRow.toSong() = SongLegacy(
     songId = toRecordId(SongTable.id),
-    starId = toRecordId(SongTable.starId),
+    starId = toRecordIdOrNull(SongTable.starId),
     title = this[SongTable.name],
     artist = this[SongTable.artist],
     notation = this[SongTable.notation],
@@ -39,7 +40,7 @@ fun ResultRow.toSong() = SongLegacy(
 // Updaters
 fun UpdateBuilder<*>.createSong(song: SongLegacy) {
     this[SongTable.id] = song.songId.value
-    this[SongTable.starId] = song.starId.value
+    this[SongTable.starId] = song.starId?.value
     this[SongTable.createdAt] = song.createdAt
     updateSong(song)
 }
