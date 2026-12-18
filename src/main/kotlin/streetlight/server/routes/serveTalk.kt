@@ -1,5 +1,6 @@
 package streetlight.server.routes
 
+import kampfire.model.HttpProblem
 import io.ktor.server.sse.heartbeat
 import io.ktor.sse.ServerSentEvent
 import kotlin.time.Duration.Companion.seconds
@@ -109,6 +110,17 @@ fun ApiScope.serveTalk() {
             }
 
             Ok(result)
+        }
+
+        postApi(Api.Talk.DeleteComment) {
+            val identity = call.getIdentity()
+            val deleted = it.data
+            val isKept = dao.talk.deleteComment(deleted.commentId, identity.callerId)
+                ?: return@postApi HttpProblem.NotFound
+            spaceLocks.withLock {
+                clientSpaces[deleted.spaceId]?.sendDeletedComment(deleted.commentId, isKept)
+            }
+            Ok(true)
         }
     }
 }

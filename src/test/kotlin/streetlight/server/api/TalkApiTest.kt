@@ -7,6 +7,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import streetlight.model.Api
 import streetlight.model.data.CommentId
+import streetlight.model.data.DeletedComment
 import streetlight.model.data.NewComment
 import streetlight.model.data.SpaceType
 import streetlight.model.data.UpdatedComment
@@ -16,6 +17,8 @@ import streetlight.server.toDataOrThrow
 import streetlight.server.toProblemOrThrow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TalkApiTest : ApiTest() {
 
@@ -75,6 +78,32 @@ class TalkApiTest : ApiTest() {
         val updatedByAuthor = postApi(Api.Talk.UpdateComment, UpdatedComment(commentId, galaxyId.value, "Alice's edit".toMarkdown())).toDataOrThrow()
         assertEquals(true, updatedByAuthor, "the author should edit the comment")
         assertEquals("Alice's edit", textOf(commentId), "the comment should hold the new text")
+    }
+
+    @Test
+    fun `only the author deletes a comment, and one with replies stays as deleted`() = runApiTest {
+        val starId = registerUser("alice")
+        val galaxyId = server.seedGalaxy(starId)
+        signInAs("alice")
+        val parentId = postApi(Api.Talk.CreateComment, NewComment(galaxyId.value, SpaceType.Galaxy, null, TEXT.toMarkdown())).toDataOrThrow()
+        val leafId = postApi(Api.Talk.CreateComment, NewComment(galaxyId.value, SpaceType.Galaxy, null, "A lone note".toMarkdown())).toDataOrThrow()
+
+        registerUser("bob")
+        signInAs("bob")
+        val replyId = postApi(Api.Talk.CreateComment, NewComment(galaxyId.value, SpaceType.Galaxy, parentId, "A reply".toMarkdown())).toDataOrThrow()
+        postApi(Api.Talk.DeleteComment, DeletedComment(parentId, galaxyId.value)).toProblemOrThrow()
+        assertEquals(TEXT, textOf(parentId), "another user should not delete the comment")
+
+        signInAs("alice")
+        postApi(Api.Talk.DeleteComment, DeletedComment(parentId, galaxyId.value)).toDataOrThrow()
+        postApi(Api.Talk.DeleteComment, DeletedComment(leafId, galaxyId.value)).toDataOrThrow()
+
+        val comments = getApi(Api.Talk.ReadGalaxy, galaxyId).toDataOrThrow().associateBy { it.commentId }
+        val parent = comments.getValue(parentId)
+        assertTrue(parent.isDeleted, "a comment with replies should stay, marked deleted")
+        assertEquals("", parent.text.value, "its text should be cleared")
+        assertEquals(parentId, comments.getValue(replyId).parentId, "the reply should keep its place in the thread")
+        assertFalse(leafId in comments, "a comment without replies should be gone")
     }
 
     private fun commentCount() = transaction { CommentTable.selectAll().count().toInt() }

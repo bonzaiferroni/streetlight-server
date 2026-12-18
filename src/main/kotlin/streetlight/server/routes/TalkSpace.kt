@@ -1,5 +1,6 @@
 package streetlight.server.routes
 
+import streetlight.model.data.CommentDeleted
 import kampfire.model.Url
 import klutch.db.model.Identity
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +66,10 @@ class TalkSpace(
 
     suspend fun sendUpdatedComment(comment: UpdatedComment) {
         messageSharedFlow.emit(CommentUpdated(comment.commentId, comment.text))
+    }
+
+    suspend fun sendDeletedComment(commentId: CommentId, isKept: Boolean) {
+        messageSharedFlow.emit(CommentDeleted(commentId, isKept))
     }
 
     private suspend fun readThumb(starId: StarId) =

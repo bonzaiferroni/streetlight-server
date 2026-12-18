@@ -1,5 +1,6 @@
 package streetlight.server.db.dao
 
+import kampfire.api.toMarkdown
 import kabinet.console.globalConsole
 import kampfire.api.toUsername
 import klutch.db.DbService
@@ -122,8 +123,24 @@ class CommentTableDao : DbService() {
         CommentTable.readById(comment.commentId.value).toComment()
     }
 
-    suspend fun delete(commentId: CommentId) = dbQuery {
-        CommentTable.deleteWhere { id eq commentId.value } > 0
+    /**
+     * Deletes the comment [commentId] of [callerId], returning whether it is kept as deleted, to hold its replies, or
+     * `null` when the caller wrote no such comment.
+     */
+    suspend fun deleteComment(commentId: CommentId, callerId: CallerId): Boolean? = dbQuery {
+        val isAuthor = CommentTable.select(CommentTable.id)
+            .where { CommentTable.id.eq(commentId) and CommentTable.starId.eq(callerId.value) }
+            .any()
+        if (!isAuthor) return@dbQuery null
+        val hasReplies = CommentTable.select(CommentTable.id).where { CommentTable.parentId.eq(commentId.value) }.any()
+        when (hasReplies) {
+            true -> CommentTable.update({ CommentTable.id.eq(commentId) }) {
+                it[CommentTable.text] = "".toMarkdown()
+                it[CommentTable.starId] = null
+            }
+            false -> CommentTable.deleteWhere { id eq commentId.value }
+        }
+        hasReplies
     }
 }
 
@@ -144,8 +161,8 @@ private fun Join.toCommentQuery() = join(StarTable, JoinType.LEFT, CommentTable.
 private fun ResultRow.toComment() = Comment(
     commentId = toRecordId(CommentTable.id),
     parentId = toRecordIdOrNull(CommentTable.parentId),
-    username = this[StarTable.username].toUsername(),
-    thumb = this[StarTable.image]?.thumb,
+    username = getOrNull(StarTable.username)?.toUsername(),
+    thumb = getOrNull(StarTable.image)?.thumb,
     text = this[CommentTable.text],
     lightCount = this[CommentTable.starCount],
     replyCount = this[CommentTable.replyCount],
