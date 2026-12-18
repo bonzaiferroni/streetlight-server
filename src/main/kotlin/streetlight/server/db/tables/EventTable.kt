@@ -25,7 +25,7 @@ object EventTable : UuidTable("event"), SlugTable, ImageColumnTable {
     val currentRequestId = reference("current_song_id", RequestTable, onDelete = ReferenceOption.SET_NULL).nullable()
     override val slug = text("slug").uniqueIndex()
     override val pastSlug = text("past_slug").index().nullable()
-    val scout = text("scout").index().default("")
+    val host = text("host").index().nullable()
     val locationSlug = text("location_slug").index().default("")
     val title = text("title")
     val description = text("description").transformMarkdown().nullable()
@@ -56,7 +56,7 @@ object EventTable : UuidTable("event"), SlugTable, ImageColumnTable {
 
 val eventStarCountTrigger = CounterTrigger(EventTable, EventStarTable, EventStarTable.eventId, EventTable.starCount)
 val eventLocationSlugSync = SyncValueTrigger(EventTable.locationId, EventTable.locationSlug, LocationTable, LocationTable.slug)
-val eventUsernameSync = SyncValueTrigger(EventTable.hostId, EventTable.scout, StarTable, StarTable.username)
+val eventHostSync = SyncValueTrigger(EventTable.hostId, EventTable.host, StarTable, StarTable.username)
 
 /** Joins each event's location. */
 fun EventTable.joinWith(table: LocationTable) = join(table, JoinType.INNER, locationId, table.id)

@@ -18,7 +18,7 @@ import kotlin.time.Clock
 object EditLogTable: UuidTable("edit_log") {
     val recordId = uuid("record_id")
     val starId = reference("star_id", StarTable, ReferenceOption.SET_NULL).index().nullable()
-    val username = text("username").index().default("")
+    val username = text("username").index().nullable()
     val recordType = enumeration<RecordType>("record_type")
     val recordEdit = jsonb<RecordEdit>("record_edit", jsonbConfig).nullable()
     val editType = enumeration<EditType>("edit_type")

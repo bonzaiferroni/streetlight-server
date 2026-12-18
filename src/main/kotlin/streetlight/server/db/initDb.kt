@@ -137,7 +137,7 @@ private val syncValueTriggers get() = listOf(
     postGalaxyNameSync,
     postGalaxySlugSync,
     eventLocationSlugSync,
-    eventUsernameSync,
+    eventHostSync,
     locationHostSync,
     locationScoutSync,
     editUsernameSync,
