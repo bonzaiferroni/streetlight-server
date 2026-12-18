@@ -40,7 +40,6 @@ class DaoFacade(
     val spark: SparkTableDao = SparkTableDao(),
     val skill: SkillTableDao = SkillTableDao(),
     val request: RequestTableDao = RequestTableDao(),
-    val guest: GuestTableDao = GuestTableDao(),
     val transitRoute: TransitRouteTableDao = TransitRouteTableDao(),
     val city: CityTableDao = CityTableDao(),
     val transitStop: TransitStopTableDao = TransitStopTableDao(),
