@@ -1,6 +1,7 @@
 package streetlight.server.plugins
 
 import kabinet.utils.Environment
+import io.ktor.server.plugins.ratelimit.rateLimit
 import kampfire.model.CoreProblem
 import kampfire.model.Ok
 import klutch.server.authGate
@@ -16,10 +17,12 @@ fun ApiScope.serveBug() {
     val buildId = provide<Environment>().buildMode.buildId
 
     authGate(optional = true) {
-        postApi(Api.Bugs.Report) {
-            val identity = call.getIdentityOrNull()
-            if (!dao.bug.create(it.data, identity?.callerId, buildId)) return@postApi CoreProblem.Something
-            Ok(Unit)
+        rateLimit(RateLimits.Submissions) {
+            postApi(Api.Bugs.Report) {
+                val identity = call.getIdentityOrNull()
+                if (!dao.bug.create(it.data, identity?.callerId, buildId)) return@postApi CoreProblem.Something
+                Ok(Unit)
+            }
         }
     }
 }

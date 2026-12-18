@@ -27,6 +27,10 @@ fun Application.configureRateLimits(withLimits: Boolean) {
             rateLimiter(limit = limit, refillPeriod = 60.seconds)
             requestKey { call -> call.callerIp() }
         }
+        register(RateLimits.Submissions) {
+            rateLimiter(limit = limit, refillPeriod = 60.seconds)
+            requestKey { call -> call.callerIp() }
+        }
     }
 }
 
@@ -34,6 +38,8 @@ object RateLimits {
     val Login = RateLimitName("login")
     val SignUp = RateLimitName("sign-up")
     val AccountActions = RateLimitName("account-actions")
+    /** Rows anyone may store: feedback, bug reports and song requests. */
+    val Submissions = RateLimitName("submissions")
 }
 
 private fun ApplicationCall.callerIp() = request.origin.remoteHost

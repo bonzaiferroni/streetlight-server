@@ -1,13 +1,17 @@
 package streetlight.server.routes
 
+import io.ktor.server.plugins.ratelimit.rateLimit
 import kampfire.model.toOutcome
 import klutch.server.postApi
 import streetlight.model.Api
 import streetlight.server.model.*
+import streetlight.server.plugins.RateLimits
 
 fun ApiScope.serveRequests() {
 
-    postApi(Api.RequestBox) {
-        dao.request.createRequest(it.data)?.requestId.toOutcome()
+    rateLimit(RateLimits.Submissions) {
+        postApi(Api.RequestBox) {
+            dao.request.createRequest(it.data)?.requestId.toOutcome()
+        }
     }
 }
