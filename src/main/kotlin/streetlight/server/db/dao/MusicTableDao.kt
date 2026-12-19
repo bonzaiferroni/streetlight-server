@@ -1,5 +1,6 @@
 package streetlight.server.db.dao
 
+import kampfire.api.toUsername
 import klutch.db.DbService
 import klutch.db.model.CallerId
 import klutch.utils.eq
@@ -9,7 +10,6 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
-import streetlight.model.data.StarId
 import streetlight.model.music.MusicId
 import streetlight.model.music.MusicShareContent
 import streetlight.model.music.ShareStatus
@@ -23,7 +23,6 @@ import streetlight.server.db.tables.toMusic
 import streetlight.server.db.tables.toSong
 import streetlight.server.db.tables.toTrack
 import streetlight.server.db.tables.updateMusic
-import streetlight.server.utils.toRecordId
 
 class MusicTableDao(private val songDao: SongTableDao): DbService() {
     /** The music [musicId] as it is shared, or `null` when the server holds none. */
@@ -36,7 +35,7 @@ class MusicTableDao(private val songDao: SongTableDao): DbService() {
                 tracks = TrackTable.selectAll().where { TrackTable.musicId.eq(musicId) }
                     .map { it.toTrack() }.orderTracks(music.trackOrder),
                 shareStatus = row[MusicTable.shareStatus],
-                starId = row.toRecordId<StarId>(MusicTable.starId),
+                username = row[MusicTable.username]?.toUsername(),
             )
         }
     }
