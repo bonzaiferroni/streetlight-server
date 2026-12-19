@@ -29,7 +29,6 @@ fun Application.serveApi(server: ServerScope) {
             serveGalaxies()
             serveStars()
             serveLocations()
-            serveRenditions()
             serveGtfs()
             serveRequests()
             // serveGemini(Api.Gemini, app.gemini)

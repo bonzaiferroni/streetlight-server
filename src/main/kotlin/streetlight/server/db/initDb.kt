@@ -57,7 +57,6 @@ internal val dbTables = listOf(
     SongTable,
     MusicTable,
     TrackTable,
-    RenditionTable,
     RequestTable,
     SessionTable,
     PerformerTable,
