@@ -1,5 +1,6 @@
 package streetlight.server.service
 
+import kampfire.model.AccountType
 import kampfire.model.CoreProblem
 import kampfire.model.Ok
 import kampfire.model.normalize
@@ -24,7 +25,7 @@ import streetlight.server.utils.toStarId
 
 /**
  * Creates a location in its city when it names one, the city created when new, and logs the edit of a caller. The edit is sent for review
- * when it asks for one or the caller is a new scout. Fails when its image cannot be stored and [isImageRequired];
+ * when it asks for one or the caller is a new scout, which a daemon never is. Fails when its image cannot be stored and [isImageRequired];
  * otherwise the location is created without the image.
  */
 suspend fun DataScope.createLocation(
@@ -41,7 +42,8 @@ suspend fun DataScope.createLocation(
     val editLogId = dao.editLog.create(EditType.Create, location.toEdit(), location.locationId, callerId)
     val star = dao.star.readStar(callerId.toStarId()) ?: error("star not found")
 
-    if (preparedEdit.needsReview || star.scoutLevel == 0) {
+    val isNewScout = star.scoutLevel == 0 && star.accountType != AccountType.Daemon
+    if (preparedEdit.needsReview || isNewScout) {
         createEditTask(editLogId)
     }
     Ok(location)

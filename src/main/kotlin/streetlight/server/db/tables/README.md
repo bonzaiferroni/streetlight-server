@@ -135,14 +135,14 @@ A column that copies a value from a referenced row, such as `galaxy.city` from `
 
 ## Scout and Host
 
-A record of the world that anyone may post, such as an event or a location, names two stars.
+A record of the world that anyone may post, such as an event or a location, names two identities.
 
-| Column | Star | Grants |
+| Column | Identity | Grants |
 |---|---|---|
-| `scoutId` | The star who posted the record. It is a fact about the past, written once at creation | Nothing |
-| `hostId` | The star who actually manages the record | Edits, and the deletion of an event. A record with no host is open to community edits |
+| `scoutId` | The user or daemon who posted the record. It is a fact about the past, written once at creation | Nothing |
+| `hostId` | The user who actually manages the record | Edits, and the deletion of an event. A record with no host is open to community edits |
 
-The roles want distinction, since posting an event is not a claim to run it. A star who does both is named in each. The crawler is a scout and never a host, so the events it gathers stay open to the person who comes to claim them.
+The roles want distinction, since posting an event is not a claim to run it. Someone who does both is named in each. The crawler is a scout and never a host, so the events it gathers stay open to the person who comes to claim them.
 
 Each has a synced username beside it, `scout` and `host`.
 
