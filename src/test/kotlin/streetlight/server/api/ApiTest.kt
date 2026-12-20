@@ -40,11 +40,15 @@ abstract class ApiTest : DatabaseTest() {
             install(ContentNegotiation) { json() }
             install(HttpCookies) { storage = cookies }
         }
-        ApiTestScope(http, cookies).block()
+        val cookielessHttp = createClient {
+            install(ContentNegotiation) { json() }
+        }
+        ApiTestScope(http, cookielessHttp, cookies).block()
     }
 }
 
-class ApiTestScope(val http: HttpClient, private val cookies: CookiesStorage) {
+/** The scope of an API test, calling through [http], or [cookielessHttp] as a caller that sends a bearer token. */
+class ApiTestScope(val http: HttpClient, val cookielessHttp: HttpClient, private val cookies: CookiesStorage) {
 
     suspend fun signIn(session: Session) {
         cookies.addCookie(

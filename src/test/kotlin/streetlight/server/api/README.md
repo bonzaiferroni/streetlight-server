@@ -60,6 +60,8 @@ signIn(server.loginStar())
 
 The client keeps the cookie for every later call in the block.
 
+An agent sends its key as a bearer token and holds no cookie. A test calls as one through `cookielessHttp` with `bearerAuth(key)`, since a cookie is read before the header.
+
 ## Asserting
 
 A test asserts on the table, not on a response that echoes the request. `latestBugRowOrNull` and `bugCount` in `BugUtility.kt` read `BugTable` for this, and other tables get readers of the same shape.
