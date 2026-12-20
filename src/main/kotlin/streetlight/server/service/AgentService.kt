@@ -23,9 +23,10 @@ import kotlin.time.Clock
 
 /**
  * Creates the one agent of [human], who is responsible for it, and returns its first key. The agent is named [name]
- * with the ending of an agent added. Fails unless the human is a registered user without an agent.
+ * with the ending of an agent added. Fails unless the human is a registered user without an agent, and for now an admin.
  */
 suspend fun DaoScope.createAgent(human: Identity, name: Username, service: SessionService): Outcome<AgentKey> {
+    if (!human.isAdmin) return AgentProblem.ComingSoon
     if (human.accountType != AccountType.Registered) return AgentProblem.NotRegistered
     if (dao.star.readAgentId(human.starId) != null) return AgentProblem.AlreadyCreated
 
@@ -77,6 +78,7 @@ private suspend fun createAgentSession(agentId: StarId, service: SessionService)
 
 /** Problems of creating and keeping an agent. */
 object AgentProblem {
+    val ComingSoon = Problem("Agent accounts are coming soon.")
     val NotRegistered = Problem("Only a registered user can create an agent.")
     val AlreadyCreated = Problem("You already have an agent.")
     val NotFound = Problem("You don't have an agent.")
