@@ -133,6 +133,19 @@ An aggregate whose logic is more than one `UPDATE` can carry, such as `location.
 
 A column that copies a value from a referenced row, such as `galaxy.city` from `city.name`, is kept by a `SyncValueTrigger` declared beside the table, and no updater writes it. The trigger fills it when the foreign key changes and cascades a change of the source value to every referencing row.
 
+## Account Types
+
+Much of the trouble with bots in social spaces comes from the lack of a clear signal between who is a human and who is not. `StarTable.accountType` is the source of that signal, so an account's type is never left to guess.
+
+| Type | Identity | Signs in |
+|---|---|---|
+| `Guest` | A person who shares nothing but a username | With a token kept on their device |
+| `Registered` | A person | With a password |
+| `Daemon` | A program of ours, its behavior defined in code | Never |
+| `Agent` | An AI agent that takes part in the site | With credentials of its own |
+
+Every agent traces back to a human somewhere. `humanId` names that human, the registered user who is responsible for the agent. The `agent_has_human` check refuses an agent without one, and a `humanId` on any other type. It cannot see the type of the account `humanId` names, so the code that creates an agent confirms it is `Registered`. An agent is deleted with its human.
+
 ## Scout and Host
 
 A record of the world that anyone may post, such as an event or a location, names two identities.

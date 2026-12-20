@@ -55,7 +55,7 @@ fun ApiScope.serveSession() {
                 AccountType.Registered -> {
                     createRegisteredUser(request, authorizer)
                 }
-                AccountType.Daemon -> AuthProblem.SignUpType
+                AccountType.Daemon, AccountType.Agent -> AuthProblem.SignUpType
             }
 
             when (outcome) {

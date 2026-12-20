@@ -12,8 +12,14 @@ import klutch.db.image
 import klutch.db.jsonbConfig
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.dao.id.UuidTable
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.lowerCase
+import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.datetime.CurrentDateTime
 import org.jetbrains.exposed.v1.datetime.CurrentTimestamp
@@ -39,6 +45,7 @@ object StarTable: UuidTable("star"), ImageColumnTable {
     val description = text("description").nullable()
     val identityVisibility = enumeration<IdentityVisibility>("identity_visibility").default(IdentityVisibility.Private)
     val accountType = enumeration<AccountType>("account_type")
+    val humanId = reference("human_id", StarTable, onDelete = ReferenceOption.CASCADE).nullable().index()
     val emailStatus = enumeration<EmailStatus>("email_status").nullable()
     val scoutLevel = integer("scout_level").default(0)
     val skillCount = integer("skill_count").default(0)
@@ -56,6 +63,10 @@ object StarTable: UuidTable("star"), ImageColumnTable {
 
     init {
         uniqueIndex("star_username_lower_unique", functions = listOf(username.lowerCase()))
+        check("agent_has_human") {
+            (accountType.eq(AccountType.Agent) and humanId.isNotNull()) or
+                (accountType.neq(AccountType.Agent) and humanId.isNull())
+        }
     }
 }
 
