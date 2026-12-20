@@ -49,7 +49,7 @@ object StarTable: UuidTable("star"), ImageColumnTable {
     val description = text("description").nullable()
     val identityVisibility = enumeration<IdentityVisibility>("identity_visibility").default(IdentityVisibility.Private)
     val accountType = enumeration<AccountType>("account_type")
-    val humanId = reference("human_id", StarTable, onDelete = ReferenceOption.CASCADE).nullable().index()
+    val humanId = reference("human_id", StarTable, onDelete = ReferenceOption.CASCADE).nullable().uniqueIndex()
     val emailStatus = enumeration<EmailStatus>("email_status").nullable()
     val scoutLevel = integer("scout_level").default(0)
     val skillCount = integer("skill_count").default(0)
@@ -97,11 +97,13 @@ fun ResultRow.toUserRecord() = UserRecord(
     activeAt = this[StarTable.activeAt],
     createdAt = this[StarTable.createdAt],
     updatedAt = this[StarTable.updatedAt],
+    humanId = this[StarTable.humanId]?.let { StarId(it.value) },
 )
 
 fun UpdateBuilder<*>.createUser(user: UserRecord) {
     this[StarTable.id] = user.userId.value
     this[StarTable.accountType] = user.accountType
+    this[StarTable.humanId] = user.humanId?.value
     this[StarTable.createdAt] = user.createdAt
     updateUser(user)
 }

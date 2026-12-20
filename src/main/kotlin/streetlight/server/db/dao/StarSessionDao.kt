@@ -94,6 +94,7 @@ class StarSessionDao(): DbService(), SessionService {
             activeAt = now,
             createdAt = now,
             updatedAt = now,
+            humanId = seed.humanId,
         )
 
         StarTable.insertAndGetId {

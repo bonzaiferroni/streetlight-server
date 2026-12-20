@@ -1,5 +1,6 @@
 package streetlight.server.service
 
+import kampfire.model.AccountType
 import streetlight.server.model.DaoScope
 import streetlight.server.model.dao
 import kampfire.api.Slug
@@ -58,8 +59,9 @@ suspend fun DaoScope.readEventUpdaterContent(slug: Slug): EventUpdaterContent? {
 
 suspend fun DaoScope.readStarContent(username: Username, caller: Identity?): StarContent? {
     val star = dao.star.readStar(username, caller?.callerId, true) ?: return null
+    val human = if (star.accountType == AccountType.Agent) dao.star.readHuman(username) else null
     return StarContent(
-        star = star,
+        star = star.copy(human = human),
         feed = readMediaFeed(FeedContext.Star(username)),
         skills = dao.skill.readStarSkills(username),
         isCaller = caller?.username == star.username

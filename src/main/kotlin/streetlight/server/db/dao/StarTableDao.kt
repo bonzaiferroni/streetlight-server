@@ -3,20 +3,24 @@ package streetlight.server.db.dao
 import kampfire.api.EmailAddress
 import kampfire.api.PasswordHash
 import kampfire.api.Username
+import kampfire.api.toUsername
 import kampfire.model.thumb
 import klutch.db.DbService
 import klutch.db.model.CallerId
 import klutch.utils.eq
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.updateReturning
+import streetlight.model.data.AgentStatus
 import streetlight.model.data.EmailStatus
 import streetlight.model.data.StarEdit
 import streetlight.model.data.StarId
 import streetlight.server.db.tables.AccountQuery
+import streetlight.server.db.tables.SessionTable
 import streetlight.server.db.tables.StarQuery
 import streetlight.server.db.tables.StarTable
 import streetlight.server.db.tables.toAccount
@@ -32,6 +36,7 @@ import streetlight.model.data.EntityCursor
 import streetlight.server.db.tables.afterCursor
 import streetlight.server.db.tables.containsPatternOf
 import kotlin.let
+import kotlin.time.Clock
 
 class StarTableDao: DbService() {
 
@@ -128,6 +133,30 @@ class StarTableDao: DbService() {
     suspend fun readDesign(callerId: CallerId) = dbQuery {
         StarTable.select(StarTable.design).where { StarTable.id.eq(callerId) }
             .singleOrNull()?.let { it[StarTable.design] }
+    }
+
+    /** The id of the agent that answers to [humanId]. */
+    suspend fun readAgentId(humanId: StarId): StarId? = dbQuery {
+        StarTable.select(StarTable.id).where { StarTable.humanId.eq(humanId) }
+            .singleOrNull()?.let { it[StarTable.id].toRecordId() }
+    }
+
+    /** The status of the agent that answers to [humanId], active while it has a session that has not expired. */
+    suspend fun readAgentStatus(humanId: StarId): AgentStatus? = dbQuery {
+        val agent = StarTable.select(StarTable.id, StarTable.username).where { StarTable.humanId.eq(humanId) }
+            .singleOrNull() ?: return@dbQuery null
+        val isActive = SessionTable.select(SessionTable.id)
+            .where { SessionTable.starId.eq(agent[StarTable.id]) and SessionTable.expiresAt.greater(Clock.System.now()) }
+            .limit(1).any()
+        AgentStatus(agent[StarTable.username].toUsername(), isActive)
+    }
+
+    /** The user that the agent [username] answers to. */
+    suspend fun readHuman(username: Username): Username? = dbQuery {
+        val humanId = StarTable.select(StarTable.humanId).where { StarTable.username.eq(username) }
+            .singleOrNull()?.let { it[StarTable.humanId] } ?: return@dbQuery null
+        StarTable.select(StarTable.username).where { StarTable.id.eq(humanId) }
+            .singleOrNull()?.let { it[StarTable.username].toUsername() }
     }
 
     suspend fun readPasswordHash(starId: StarId) = dbQuery {
