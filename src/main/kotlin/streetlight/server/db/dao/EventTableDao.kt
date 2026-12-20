@@ -72,7 +72,7 @@ class EventTableDao: DbService() {
         val slug = EventTable.nextSlugOf(title)
         val event = edit.toEvent(eventId)
         EventTable.insert {
-            it.createEvent(event, callerId.takeIf { edit.isHost == true }, SlugRecord(slug))
+            it.createEvent(event, callerId, callerId.takeIf { edit.isHost == true }, SlugRecord(slug))
         }
         readEvent(eventId, callerId)
     }

@@ -6,6 +6,7 @@ import io.ktor.server.plugins.ratelimit.rateLimit
 import kampfire.api.UserApi
 import kampfire.api.deobfuscatePassword
 import kampfire.model.AccountType
+import kampfire.model.AuthProblem
 import kampfire.model.Ok
 import kampfire.model.Problem
 import kampfire.model.Token
@@ -54,6 +55,7 @@ fun ApiScope.serveSession() {
                 AccountType.Registered -> {
                     createRegisteredUser(request, authorizer)
                 }
+                AccountType.Daemon -> AuthProblem.SignUpType
             }
 
             when (outcome) {

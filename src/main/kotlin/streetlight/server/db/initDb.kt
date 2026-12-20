@@ -20,7 +20,7 @@ import streetlight.server.db.tables.*
 import streetlight.server.model.ServerScope
 
 /**
- * Connects the database and brings its schema up to date, then seeds the users and policies.
+ * Connects the database and brings its schema up to date, then seeds the users, daemons and policies.
  *
  * In development the schema is raised from the table definitions; in production Flyway migrates it and only the
  * triggers are installed.
@@ -39,6 +39,7 @@ fun initDb(server: ServerScope) {
 
     runBlocking {
         initUsers(server)
+        initDaemons(server)
         initPolicy()
     }
 }
@@ -139,6 +140,7 @@ private val syncValueTriggers get() = listOf(
     postGalaxySlugSync,
     eventLocationSlugSync,
     eventHostSync,
+    eventScoutSync,
     locationHostSync,
     locationScoutSync,
     editUsernameSync,

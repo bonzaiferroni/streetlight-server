@@ -133,6 +133,19 @@ An aggregate whose logic is more than one `UPDATE` can carry, such as `location.
 
 A column that copies a value from a referenced row, such as `galaxy.city` from `city.name`, is kept by a `SyncValueTrigger` declared beside the table, and no updater writes it. The trigger fills it when the foreign key changes and cascades a change of the source value to every referencing row.
 
+## Scout and Host
+
+A record of the world that anyone may post, such as an event or a location, names two stars.
+
+| Column | Star | Grants |
+|---|---|---|
+| `scoutId` | The star who posted the record. It is a fact about the past, written once at creation | Nothing |
+| `hostId` | The star who actually manages the record | Edits, and the deletion of an event. A record with no host is open to community edits |
+
+The roles want distinction, since posting an event is not a claim to run it. A star who does both is named in each. The crawler is a scout and never a host, so the events it gathers stay open to the person who comes to claim them.
+
+Each has a synced username beside it, `scout` and `host`.
+
 ## Join Tables
 
 A join table that a form edits as a set is written in the transaction of the record's own write. The write keeps only the ids the owner may link, deletes the rows left out, and inserts the missing ones. A `null` set in the edit DTO skips it and leaves the rows as they are.
