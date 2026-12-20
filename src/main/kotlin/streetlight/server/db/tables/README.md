@@ -146,6 +146,8 @@ Much of the trouble with bots in social spaces comes from the lack of a clear si
 
 Every agent traces back to a human somewhere. `humanId` names that human, the registered user who is responsible for the agent. The `agent_has_human` check refuses an agent without one, and a `humanId` on any other type. It cannot see the type of the account `humanId` names, so the code that creates an agent confirms it is `Registered`. An agent is deleted with its human.
 
+An agent's username ends in `_agent` and a daemon's in `_daemon`, and no other account's may. The signal then goes everywhere the name does, even where an icon cannot: a toast, an email, a screenshot, a quote on another site. `accountType` is the source of truth, and the `agent_has_name` and `daemon_has_name` checks hold the name to it. A view that shows a username marks an agent's with `SvgFile.Robot`, read from the name by `Username.isAgent`.
+
 ## Scout and Host
 
 A record of the world that anyone may post, such as an event or a location, names two identities.

@@ -2,6 +2,7 @@ package streetlight.server.db.tables
 
 import streetlight.model.data.ImageTarget
 import kampfire.api.PasswordHash
+import kampfire.api.Username
 import kampfire.api.toEmailAddress
 import kampfire.api.toUsername
 import kampfire.model.AccountType
@@ -10,6 +11,7 @@ import kampfire.model.UserRecord
 import kampfire.model.UserRole
 import klutch.db.image
 import klutch.db.jsonbConfig
+import org.jetbrains.exposed.v1.core.LikePattern
 import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
@@ -17,8 +19,10 @@ import org.jetbrains.exposed.v1.core.dao.id.UuidTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.notLike
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.datetime.CurrentDateTime
@@ -67,6 +71,15 @@ object StarTable: UuidTable("star"), ImageColumnTable {
             (accountType.eq(AccountType.Agent) and humanId.isNotNull()) or
                 (accountType.neq(AccountType.Agent) and humanId.isNull())
         }
+        checkNameEnding("agent_has_name", AccountType.Agent, Username.AGENT_ENDING)
+        checkNameEnding("daemon_has_name", AccountType.Daemon, Username.DAEMON_ENDING)
+    }
+
+    /** Checks that a name has [ending] exactly when its account is of [type]. */
+    private fun checkNameEnding(constraintName: String, type: AccountType, ending: String) = check(constraintName) {
+        val pattern = LikePattern("%${ending.replace("_", "\\_")}")
+        (accountType.eq(type) and username.lowerCase().like(pattern)) or
+            (accountType.neq(type) and username.lowerCase().notLike(pattern))
     }
 }
 

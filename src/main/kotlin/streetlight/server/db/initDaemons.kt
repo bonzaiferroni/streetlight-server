@@ -16,7 +16,7 @@ private val console = KotlinLogging.logger(::initDaemons.name)
 
 /** The username of each daemon that posts to the site. */
 object DaemonName {
-    val Crawler = Username("crawler")
+    val Crawler = Username("crawler_daemon")
 }
 
 /**
