@@ -249,6 +249,7 @@ private fun EventEdit.toEvent(eventId: EventId) = Event(
     currentRequestId = null,
     slug = Slug.Empty, // set with trigger
     host = Username.Empty, // set with trigger
+    scout = null, // set with trigger
     title = title ?: error("no title"),
     description = description,
     tags = tags,
