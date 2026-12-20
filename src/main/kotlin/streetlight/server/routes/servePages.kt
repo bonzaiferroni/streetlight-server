@@ -67,7 +67,7 @@ fun ApiScope.servePages(resource: PageResource) {
             Screen.Home -> renderHome(caller?.callerId, call.request.queryParameters.readFeedType(), resource)
             Screen.AboutApp -> renderAboutApp(resource)
             Screen.Contribute -> renderContribute(resource)
-            Screen.Connect -> renderConnect(call.request.queryParameters.readConnectType() ?: OnboardType.BusinessOwner, resource)
+            Screen.Connect -> renderConnect(call.request.queryParameters.readConnectType() ?: OnboardType.Merchant, resource)
             Screen.Location -> renderLocation(arg, caller, resource)
             Screen.CityFeed -> renderCityFeed(resource)
             Screen.StarFeed -> renderStarFeed(resource)
