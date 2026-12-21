@@ -12,7 +12,7 @@ fun Application.configureDatabases(server: ServerScope) {
     initDb(server)
 
     launch {
-        TableDaemon(server.dao).start()
+        TableDaemon(server).start()
     }
 }
 

@@ -33,7 +33,7 @@ class UpcomingEventCountTest : DatabaseTest() {
             seedEventPost(scoutId, location, galaxyId, "Past Show", LocalDate(2020, 3, 14))
             seedEventPost(scoutId, location, galaxyId, "Unscheduled Show", date = null)
 
-            TableDaemon(dao).aggregate(Clock.System.now())
+            TableDaemon(this).aggregate(Clock.System.now())
 
             assertCounts(location, galaxyId, 1)
         }
@@ -48,10 +48,10 @@ class UpcomingEventCountTest : DatabaseTest() {
             seedEventPost(scoutId, location, galaxyId, "Upcoming Show", LocalDate(2030, 3, 14))
             seedEventPost(scoutId, location, galaxyId, "Past Show", LocalDate(2020, 3, 14))
 
-            TableDaemon(dao).aggregate(Instant.parse("2019-01-01T00:00:00Z"))
+            TableDaemon(this).aggregate(Instant.parse("2019-01-01T00:00:00Z"))
             assertCounts(location, galaxyId, 2)
 
-            TableDaemon(dao).aggregate(Clock.System.now())
+            TableDaemon(this).aggregate(Clock.System.now())
             assertCounts(location, galaxyId, 1)
         }
     }

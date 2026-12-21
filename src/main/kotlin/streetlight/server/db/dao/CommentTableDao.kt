@@ -1,5 +1,11 @@
 package streetlight.server.db.dao
 
+import kampfire.api.Markdown
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.or
+import streetlight.model.data.StarId
 import kampfire.api.toMarkdown
 import kabinet.console.globalConsole
 import kampfire.api.toUsername
@@ -141,6 +147,35 @@ class CommentTableDao : DbService() {
             false -> CommentTable.deleteWhere { id eq commentId.value }
         }
         hasReplies
+    }
+
+    /** Empties each comment of [starId] that leads to a reply by someone else, so it stays to hold the reply. */
+    suspend fun emptyRepliedComments(starId: StarId) = dbQuery {
+        val parentIds = CommentTable.select(CommentTable.id, CommentTable.parentId)
+            .where { CommentTable.starId.eq(starId.value) }
+            .associate { it[CommentTable.id].value to it[CommentTable.parentId]?.value }
+        val keptIds = mutableSetOf<Uuid>()
+        var repliedIds = CommentTable.select(CommentTable.parentId)
+            .where {
+                CommentTable.parentId.inList(parentIds.keys) and
+                    (CommentTable.starId.neq(starId.value) or CommentTable.starId.isNull())
+            }
+            .mapNotNull { it[CommentTable.parentId]?.value }
+
+        // walk up through the star's own comments
+        while (repliedIds.isNotEmpty()) {
+            repliedIds = repliedIds.filter { keptIds.add(it) }.mapNotNull { parentIds[it] }.filter { it in parentIds }
+        }
+
+        CommentTable.update({ CommentTable.id.inList(keptIds) }) {
+            it[CommentTable.text] = Markdown.Empty
+            it[CommentTable.starId] = null
+        }
+    }
+
+    /** Clears [starId] from their comments, which then stay without them. */
+    suspend fun clearStar(starId: StarId) = dbQuery {
+        CommentTable.update({ CommentTable.starId.eq(starId.value) }) { it[CommentTable.starId] = null }
     }
 }
 

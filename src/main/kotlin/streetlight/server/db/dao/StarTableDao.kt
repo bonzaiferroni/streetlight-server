@@ -1,5 +1,8 @@
 package streetlight.server.db.dao
 
+import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import kotlin.time.Instant
 import kampfire.api.EmailAddress
 import kampfire.api.PasswordHash
 import kampfire.api.Username
@@ -76,6 +79,18 @@ class StarTableDao: DbService() {
         StarTable.update({ StarTable.id.eq(starId) }) {
             it[StarTable.sweepPostsOnDelete] = sweepPosts
         }
+    }
+
+    /** The guests with no activity since [before]. */
+    suspend fun readIdleGuestIds(before: Instant): List<StarId> = dbQuery {
+        StarTable.select(StarTable.id)
+            .where { StarTable.accountType.eq(AccountType.Guest) and StarTable.activeAt.less(before) }
+            .map { it[StarTable.id].toRecordId() }
+    }
+
+    /** Deletes the row of [starId], and what the tables delete with it. An account is deleted by `deleteAccount`. */
+    suspend fun deleteStar(starId: StarId) = dbQuery {
+        StarTable.deleteWhere { StarTable.id.eq(starId.value) }
     }
 
     suspend fun disablePassword(starId: StarId) = dbQuery {

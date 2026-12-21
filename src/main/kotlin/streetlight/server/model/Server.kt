@@ -67,7 +67,6 @@ class DaoFacade(
     val offering: OfferingTableDao = OfferingTableDao(),
     val customer: CustomerTableDao = CustomerTableDao(),
     val payment: PaymentTableDao = PaymentTableDao(),
-    val accountDeletion: AccountDeletionDao = AccountDeletionDao(),
 )
 
 /** The clients of external services. */

@@ -11,6 +11,7 @@ import streetlight.model.data.AudioId
 import streetlight.model.data.AudioRecord
 import streetlight.model.data.StarId
 import streetlight.server.db.tables.AudioTable
+import streetlight.server.db.tables.MediaTable
 import streetlight.server.db.tables.createAudio
 import streetlight.server.db.tables.toAudio
 
@@ -28,5 +29,15 @@ class AudioTableDao : DbService() {
     /** The audio [audioId] uploaded by [starId], or `null` when it is not theirs. */
     suspend fun readStarAudio(audioId: AudioId, starId: StarId) = dbQuery {
         AudioTable.read { it.id.eq(audioId) and it.starId.eq(starId) }.firstOrNull()?.toAudio()
+    }
+
+    /** Every audio uploaded by [starId]. */
+    suspend fun readStarAudios(starId: StarId) = dbQuery {
+        AudioTable.read { it.starId.eq(starId.value) }.map { it.toAudio() }
+    }
+
+    /** Whether any media plays the audio [audioId]. */
+    suspend fun isAudioUsed(audioId: AudioId): Boolean = dbQuery {
+        MediaTable.meta.holdsFile(audioId.value)
     }
 }

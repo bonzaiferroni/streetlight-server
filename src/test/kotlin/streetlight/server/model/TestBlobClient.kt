@@ -1,9 +1,11 @@
 package streetlight.server.model
 
 import kampfire.model.Url
-import streetlight.server.model.BlobClient
 
-class TestBlobClient: BlobClient {
+/** Holds the urls of stored [files]. A file for which [canDelete] is false stays, as when the store is down. */
+class TestBlobClient(private val canDelete: (Url) -> Boolean = { true }): BlobClient {
+
+    val files = mutableSetOf<Url>()
 
     override suspend fun put(
         bytes: ByteArray,
@@ -14,6 +16,8 @@ class TestBlobClient: BlobClient {
     }
 
     override suspend fun delete(url: Url): Boolean {
-        TODO("Not yet implemented")
+        if (!canDelete(url)) return false
+        files.remove(url)
+        return true
     }
 }

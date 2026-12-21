@@ -1,5 +1,7 @@
 package streetlight.server.db.dao
 
+import org.jetbrains.exposed.v1.jdbc.update
+import streetlight.model.data.StarId
 import kampfire.api.Slug
 import kampfire.api.Username
 import kampfire.utils.requireNotNull
@@ -55,6 +57,11 @@ class MediaTableDao: DbService() {
         }.singleOrNull()?.toMedia()
         edit.skillIds?.let { if (updated != null) SkillMediaTable.linkSkills(mediaId, it, callerId) }
         updated
+    }
+
+    /** Clears [starId] from their media, which then stay without them. */
+    suspend fun clearStar(starId: StarId) = dbQuery {
+        MediaTable.update({ MediaTable.starId.eq(starId.value) }) { it[MediaTable.starId] = null }
     }
 
     suspend fun readSkillIds(mediaId: MediaId) = dbQuery {

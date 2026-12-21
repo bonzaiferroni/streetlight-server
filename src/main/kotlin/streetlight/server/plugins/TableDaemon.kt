@@ -1,12 +1,15 @@
 package streetlight.server.plugins
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kampfire.model.Ok
 import kampfire.model.distanceTo
 import kampfire.model.kilometers
+import klutch.server.GUEST_ACTIVITY_PERIOD
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import streetlight.server.model.DaoFacade
+import streetlight.server.model.DataScope
+import streetlight.server.service.deleteAccount
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -15,12 +18,14 @@ import kotlin.time.Instant
 private val log = KotlinLogging.logger(TableDaemon::class.simpleName!!)
 
 /**
- * Refreshes the upcoming event counts of locations, cities, and galaxies every fifteen minutes, and the map priorities
- * of locations daily.
+ * Refreshes the upcoming event counts of locations, cities, and galaxies every fifteen minutes, and daily the map
+ * priorities of locations. Deletes the guests who have been idle too long, daily.
  */
 class TableDaemon(
-    private val dao: DaoFacade,
+    private val server: DataScope,
 ) {
+    private val dao = server.dao
+
     suspend fun start(): Unit = coroutineScope {
         launch {
             while (true) {
@@ -42,6 +47,23 @@ class TableDaemon(
                 delay(1.days)
             }
         }
+        launch {
+            while (true) {
+                try {
+                    sweepGuests(Clock.System.now())
+                } catch (e: Exception) {
+                    log.error(e) { "Failed to sweep guests" }
+                }
+                delay(1.days)
+            }
+        }
+    }
+
+    /** Deletes the account of each guest idle for [GUEST_ACTIVITY_PERIOD] at [now]. */
+    suspend fun sweepGuests(now: Instant) {
+        val starIds = dao.star.readIdleGuestIds(now - GUEST_ACTIVITY_PERIOD)
+        val deletedCount = starIds.count { server.deleteAccount(it) is Ok }
+        if (starIds.isNotEmpty()) log.info { "Swept $deletedCount of ${starIds.size} idle guests" }
     }
 
     suspend fun aggregate(now: Instant) {

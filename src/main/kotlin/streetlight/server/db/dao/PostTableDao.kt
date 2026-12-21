@@ -108,6 +108,11 @@ class PostTableDao : DbService() {
         return if (postCount >= reviewCount) FeedStatus.Live else FeedStatus.Reviewing
     }
 
+    /** Clears [starId] from their posts, which then stay without them. */
+    suspend fun clearStar(starId: StarId) = dbQuery {
+        PostTable.update({ PostTable.starId.eq(starId.value) }) { it[PostTable.starId] = null }
+    }
+
     suspend fun delete(postId: PostId) = dbQuery {
         PostTable.deleteWhere { PostTable.id.eq(postId) } == 1
     }
