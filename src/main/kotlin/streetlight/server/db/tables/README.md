@@ -170,11 +170,15 @@ We tell people that their data is deleted with their account, and the tables kee
 | Group | Holds | `onDelete` |
 |---|---|---|
 | Private | The profile, sessions, settings, lights and marks | `CASCADE` |
-| Personal | Music, skills and offerings | `CASCADE` |
+| Personal | Music, skills, offerings, and a seller's payments and customers | `CASCADE` |
 | Posts | Posts, comments and media | `CASCADE`, on a nullable column |
 | Public | Events, locations and galaxies, and messages in another's inbox | `SET_NULL` |
 
-A user may choose to leave their posts behind. The reference is then cleared before the star is deleted, and the UI names the author "Someone". A deletion that forgets the choice still keeps the promise.
+A user may choose to leave their posts behind, by `StarTable.sweepPostsOnDelete`. The reference is then cleared before the star is deleted, and the UI names the author "Someone". A deletion that forgets the choice still keeps the promise.
+
+An account is deleted through `deleteAccount` in `streetlight.server.service`, which also handles what a cascade cannot: comments that hold replies, songs left without a music, and files in S3.
+
+We are the messenger of a business transaction, not its ledger. The seller's own Stripe account holds the invoice, and it can be paid after our rows are gone, so a payment is Personal. Its other references are `NO_ACTION`, which lets it go in the same statement as the offering and customer it names, while either one is still refused deletion on its own.
 
 A Public record stays because others rely on it, and it names nobody. `ImageTable` and `AudioTable` are `SET_NULL` as well, since an image may be on a Public record, and the row is how its file in S3 is found.
 

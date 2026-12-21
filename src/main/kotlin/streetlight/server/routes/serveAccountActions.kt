@@ -82,6 +82,11 @@ fun ApiScope.serveAccountActions() {
             postApi(Api.AccountAction.ChangeEmail) {
                 changeEmail(call.getIdentity().starId, it.data)
             }
+
+            postApi(Api.AccountAction.UpdateSweepPosts) {
+                dao.star.setSweepPostsOnDelete(call.getIdentity().starId, it.data)
+                Ok(Unit)
+            }
         }
 
         // the following endpoints call post rather than postApi

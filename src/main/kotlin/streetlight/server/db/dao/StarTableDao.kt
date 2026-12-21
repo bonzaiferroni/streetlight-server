@@ -72,6 +72,12 @@ class StarTableDao: DbService() {
         }
     }
 
+    suspend fun setSweepPostsOnDelete(starId: StarId, sweepPosts: Boolean) = dbQuery {
+        StarTable.update({ StarTable.id.eq(starId) }) {
+            it[StarTable.sweepPostsOnDelete] = sweepPosts
+        }
+    }
+
     suspend fun disablePassword(starId: StarId) = dbQuery {
         StarTable.update({ StarTable.id.eq(starId) and StarTable.passwordHash.isNotNull() }) {
             it[StarTable.disabledPasswordHash] = StarTable.passwordHash

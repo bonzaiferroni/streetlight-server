@@ -2,6 +2,7 @@ package streetlight.server.db.tables
 
 import kampfire.api.EmailAddress
 import kampfire.api.toEmailAddress
+import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.dao.id.UuidTable
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
@@ -16,7 +17,7 @@ import kotlin.time.Instant
 
 /** The buyers of each seller, one per address on the seller's provider account. */
 object CustomerTable: UuidTable("customer") {
-    val starId = reference("star_id", StarTable).index()
+    val starId = reference("star_id", StarTable, ReferenceOption.CASCADE).index()
     val provider = enumeration<PaymentProvider>("provider")
     val providerAccountId = text("provider_account_id")
     val providerCustomerId = text("provider_customer_id")

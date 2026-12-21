@@ -23,9 +23,9 @@ import kotlin.uuid.Uuid
 
 /** Each payment a seller requests for an offering, with the price, fee and account it was sent under. */
 object PaymentTable: UuidTable("payment") {
-    val offeringId = reference("offering_id", OfferingTable).index()
-    val sellerStarId = reference("seller_star_id", StarTable).index()
-    val customerId = reference("customer_id", CustomerTable).nullable().index()
+    val offeringId = reference("offering_id", OfferingTable, ReferenceOption.NO_ACTION).index()
+    val sellerStarId = reference("seller_star_id", StarTable, ReferenceOption.CASCADE).index()
+    val customerId = reference("customer_id", CustomerTable, ReferenceOption.NO_ACTION).nullable().index()
     val buyerStarId = reference("buyer_star_id", StarTable, ReferenceOption.SET_NULL).nullable().index()
     val buyerEmail = text("buyer_email")
     val provider = enumeration<PaymentProvider>("provider")

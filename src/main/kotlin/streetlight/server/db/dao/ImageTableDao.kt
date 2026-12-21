@@ -9,6 +9,7 @@ import koala.ImageId
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.dao.id.UuidTable
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insertAndGetId
 import org.jetbrains.exposed.v1.jdbc.select
 import streetlight.model.data.StarId
@@ -26,6 +27,10 @@ class ImageTableDao : DbService() {
         ImageTable.insertAndGetId {
             it.createImage(userFile)
         }.value.let { ImageId(it) }
+    }
+
+    suspend fun delete(imageId: ImageId) = dbQuery {
+        ImageTable.deleteWhere { ImageTable.id.eq(imageId.value) }
     }
 
     suspend fun readRecord(imageId: ImageId) = dbQuery {

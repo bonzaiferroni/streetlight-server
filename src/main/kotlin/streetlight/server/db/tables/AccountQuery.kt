@@ -14,6 +14,7 @@ object AccountQuery {
         // StarTable.cityId,
         StarTable.accountType,
         StarTable.emailStatus,
+        StarTable.sweepPostsOnDelete,
     )
 }
 
@@ -24,5 +25,6 @@ fun ResultRow.toAccount() = Account(
     // identityVisibility = this[StarTable.identityVisibility],
     // cityId = this[StarTable.cityId]?.let { CityId(it.value) },
     accountType = this[StarTable.accountType],
-    emailStatus = this[StarTable.emailStatus]
+    emailStatus = this[StarTable.emailStatus],
+    sweepPostsOnDelete = this[StarTable.sweepPostsOnDelete],
 )

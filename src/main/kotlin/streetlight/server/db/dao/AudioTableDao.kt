@@ -5,6 +5,7 @@ import klutch.db.read
 import klutch.utils.eq
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import streetlight.model.data.AudioId
 import streetlight.model.data.AudioRecord
@@ -18,6 +19,10 @@ class AudioTableDao : DbService() {
     suspend fun create(record: AudioRecord) = dbQuery {
         AudioTable.insert { it.createAudio(record) }
         record.audio
+    }
+
+    suspend fun delete(audioId: AudioId) = dbQuery {
+        AudioTable.deleteWhere { AudioTable.id.eq(audioId.value) }
     }
 
     /** The audio [audioId] uploaded by [starId], or `null` when it is not theirs. */
