@@ -24,6 +24,8 @@ import kampfire.model.Token
 import kampfire.model.toOutcome
 import klutch.db.model.SessionIdentity
 import klutch.db.services.SessionService
+import klutch.server.appendGuestCooke
+import klutch.server.appendSessionCookie
 import klutch.server.authGate
 import klutch.server.getApi
 import klutch.server.postApi
@@ -35,6 +37,7 @@ import streetlight.server.service.redeemAccountLockdown
 import streetlight.server.service.redeemAccountNotOwned
 import streetlight.server.service.redeemPasswordReset
 import streetlight.server.service.changeEmail
+import streetlight.server.service.deleteAccountFromSession
 import streetlight.server.service.requestEmailVerification
 import streetlight.server.service.requestPasswordReset
 import streetlight.server.model.ApiScope
@@ -86,6 +89,16 @@ fun ApiScope.serveAccountActions() {
             postApi(Api.AccountAction.UpdateSweepPosts) {
                 dao.star.setSweepPostsOnDelete(call.getIdentity().starId, it.data)
                 Ok(Unit)
+            }
+
+            postApi(Api.AccountAction.DeleteAccount) {
+                val password = it.data.passwordNow?.deobfuscatePassword()
+                deleteAccountFromSession(call.getIdentity().starId, password).also { outcome ->
+                    if (outcome is Ok) {
+                        call.appendSessionCookie(null)
+                        call.appendGuestCooke(null)
+                    }
+                }
             }
         }
 

@@ -1,16 +1,32 @@
 package streetlight.server.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kampfire.api.Password
+import kampfire.model.AccountType
+import kampfire.model.AuthProblem
 import kampfire.model.Ok
 import kampfire.model.Outcome
 import kampfire.model.Url
 import kampfire.model.toDataOr
+import klutch.server.verifyPassword
 import kotlinx.coroutines.CancellationException
 import streetlight.model.data.StarId
 import streetlight.server.db.dao.tryOutcome
 import streetlight.server.model.DataScope
 
 private val log = KotlinLogging.logger("AccountDeletionService")
+
+/** Deletes the account of [starId] at their own request, with their [password] unless they are a guest. */
+suspend fun DataScope.deleteAccountFromSession(starId: StarId, password: Password?): Outcome<Unit> = tryOutcome {
+    val account = dao.star.readAccount(starId) ?: error("account not found")
+    if (account.accountType != AccountType.Guest) {
+        if (password == null) return@tryOutcome AuthProblem.PasswordRequired
+        val passwordHash = dao.star.readPasswordHash(starId) ?: return@tryOutcome AuthProblem.InvalidPassword
+        if (!verifyPassword(password, passwordHash)) return@tryOutcome AuthProblem.InvalidPassword
+    }
+
+    deleteAccount(starId)
+}
 
 /**
  * Carries out the deletion plan of [starId]: deletes the account and its agent, with what they shared and its files.
