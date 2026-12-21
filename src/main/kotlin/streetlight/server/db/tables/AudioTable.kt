@@ -12,7 +12,7 @@ import streetlight.model.data.AudioRecord
 import streetlight.server.utils.toRecordId
 
 object AudioTable : UuidTable("audio") {
-    val starId = reference("star_id", StarTable, ReferenceOption.CASCADE)
+    val starId = reference("star_id", StarTable, ReferenceOption.SET_NULL).nullable()
     val url = url("url")
     val name = text("name").nullable()
     val description = text("description").nullable()
@@ -32,7 +32,7 @@ fun ResultRow.toAudio() = Audio(
 )
 
 fun ResultRow.toAudioRecord() = AudioRecord(
-    starId = this[AudioTable.starId].toRecordId(),
+    starId = this[AudioTable.starId]?.toRecordId(),
     audio = toAudio(),
     updatedAt = this[AudioTable.updatedAt],
     createdAt = this[AudioTable.createdAt],
@@ -40,7 +40,7 @@ fun ResultRow.toAudioRecord() = AudioRecord(
 
 fun UpdateBuilder<*>.createAudio(record: AudioRecord) {
     this[AudioTable.id] = record.audio.audioId.value
-    this[AudioTable.starId] = record.starId.value
+    this[AudioTable.starId] = record.starId?.value
     this[AudioTable.url] = record.audio.url
     this[AudioTable.duration] = record.audio.duration
     this[AudioTable.sizeBytes] = record.audio.sizeBytes

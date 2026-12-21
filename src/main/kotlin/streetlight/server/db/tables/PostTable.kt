@@ -23,7 +23,7 @@ import kotlin.time.Instant
 
 object PostTable : UuidTable("post") {
     val galaxyId = reference("galaxy_id", GalaxyTable.id, onDelete = ReferenceOption.CASCADE).index()
-    val starId = reference("user_id", StarTable.id, onDelete = ReferenceOption.SET_NULL).index().nullable()
+    val starId = reference("user_id", StarTable.id, onDelete = ReferenceOption.CASCADE).index().nullable()
     val eventId = reference("event_id", EventTable.id, onDelete = ReferenceOption.CASCADE).index().nullable()
     val locationId = reference("location_id", LocationTable.id, onDelete = ReferenceOption.CASCADE).index().nullable()
     val mediaId = reference("media_id", MediaTable.id, ReferenceOption.CASCADE).index().nullable()

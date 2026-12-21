@@ -163,6 +163,21 @@ The roles want distinction, since posting an event is not a claim to run it. Som
 
 Each has a synced username beside it, `scout` and `host`.
 
+## Deleted Accounts
+
+We tell people that their data is deleted with their account, and the tables keep that promise. A record falls in one of four groups, which decides how it references its star:
+
+| Group | Holds | `onDelete` |
+|---|---|---|
+| Private | The profile, sessions, settings, lights and marks | `CASCADE` |
+| Personal | Music, skills and offerings | `CASCADE` |
+| Posts | Posts, comments and media | `CASCADE`, on a nullable column |
+| Public | Events, locations and galaxies, and messages in another's inbox | `SET_NULL` |
+
+A user may choose to leave their posts behind. The reference is then cleared before the star is deleted, and the UI names the author "Someone". A deletion that forgets the choice still keeps the promise.
+
+A Public record stays because others rely on it, and it names nobody. `ImageTable` and `AudioTable` are `SET_NULL` as well, since an image may be on a Public record, and the row is how its file in S3 is found.
+
 ## Join Tables
 
 A join table that a form edits as a set is written in the transaction of the record's own write. The write keeps only the ids the owner may link, deletes the rows left out, and inserts the missing ones. A `null` set in the edit DTO skips it and leaves the rows as they are.

@@ -83,7 +83,7 @@ class MediaTableDao: DbService() {
 private fun MediaEdit.toMedia(mediaId: MediaId, slug: Slug? = null) = Media(
     mediaId = mediaId,
     slug = slug ?: Slug.Empty,
-    username = Username.Empty, // set with join
+    username = null, // filled by mediaUsernameSync
     mediaType = mediaType,
     title = title,
     subtitle = subtitle,

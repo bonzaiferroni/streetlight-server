@@ -300,7 +300,7 @@ suspend fun ApiScope.renderMedia(arg: String?, resource: PageResource): HtmlRend
     val media = dao.media.readMedia(slug) ?: return null
 
     return HtmlRender {
-        appPage("${media.title} by ${media.username}", Screen.Media, resource, media.design?.theme) {
+        appPage("${media.label} by ${media.username ?: "Someone"}", Screen.Media, resource, media.design?.theme) {
             mediaShell(media)
         }
     }

@@ -16,7 +16,7 @@ import streetlight.model.data.*
 import streetlight.server.utils.toRecordId
 
 object ImageTable : UuidTable("image") {
-    val starId = reference("star_id", StarTable, ReferenceOption.CASCADE).nullable()
+    val starId = reference("star_id", StarTable, ReferenceOption.SET_NULL).nullable()
     val url = url("url")
     val format = enumeration<ImageFormat>("format")
     val name = text("name").nullable()

@@ -28,9 +28,9 @@ import streetlight.model.data.StarId
 import streetlight.server.utils.toRecordId
 
 object MediaTable: UuidTable("media"), SlugTable, ImageColumnTable {
-    val starId = reference("star_id", StarTable, ReferenceOption.CASCADE)
+    val starId = reference("star_id", StarTable, ReferenceOption.CASCADE).nullable()
     override val slug = text("slug").index()
-    val username = text("username").transform({ it.toUsername() }, { it.value }) .index()
+    val username = text("username").transform({ it.toUsername() }, { it.value }).index().nullable()
     val mediaType = enumeration<MediaType>("media_type")
     val title = text("title").nullable()
     val subtitle = text("subtitle").nullable()
@@ -60,7 +60,6 @@ fun UpdateBuilder<*>.updateMedia(media: Media) {
     this[MediaTable.slug] = media.slug.value
     this[MediaTable.title] = media.title
     this[MediaTable.subtitle] = media.subtitle
-    this[MediaTable.username] = media.username
     this[MediaTable.text] = media.text
     this[MediaTable.url] = media.url
     this[MediaTable.meta] = media.meta
