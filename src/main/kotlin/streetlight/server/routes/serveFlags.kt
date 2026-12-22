@@ -3,7 +3,9 @@ package streetlight.server.routes
 import io.ktor.server.plugins.ratelimit.rateLimit
 import kampfire.model.HttpProblem
 import kampfire.model.Ok
+import kampfire.model.toOutcome
 import klutch.server.authGate
+import klutch.server.getApi
 import klutch.server.postApi
 import streetlight.model.Api
 import streetlight.server.model.ApiScope
@@ -13,6 +15,10 @@ import streetlight.server.utils.starId
 import kotlin.time.Clock
 
 fun ApiScope.serveFlags() {
+    getApi(Api.Flags.ReadPolicies) {
+        dao.policy.readReportable().toOutcome()
+    }
+
     authGate {
         rateLimit(RateLimits.Submissions) {
             postApi(Api.Flags.Create) {
