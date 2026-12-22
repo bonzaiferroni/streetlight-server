@@ -22,8 +22,12 @@ fun ApiScope.serveFlags() {
     authGate {
         rateLimit(RateLimits.Submissions) {
             postApi(Api.Flags.Create) {
-                if (!it.data.isValid) return@postApi HttpProblem.BadRequest
-                dao.flag.upsertFlag(call.getIdentity().starId, it.data, Clock.System.now())
+                val newFlag = it.data
+                if (!newFlag.isValid) return@postApi HttpProblem.BadRequest
+                val recordId = newFlag.recordId
+                    ?: newFlag.username?.let { username -> dao.star.readIdByUsername(username)?.value }
+                    ?: return@postApi HttpProblem.NotFound
+                dao.flag.upsertFlag(call.getIdentity().starId, recordId, newFlag, Clock.System.now())
                 Ok(Unit)
             }
         }
