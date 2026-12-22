@@ -91,6 +91,7 @@ internal val dbTables = listOf(
     QuorumTable,
     PolicyTable,
     FlagTable,
+    BlockTable,
     StarTable,
     SiteStatusTable,
     AuthTokenTable,

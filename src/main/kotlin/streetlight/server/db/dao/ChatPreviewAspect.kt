@@ -34,7 +34,7 @@ object ChatPreviewAspect {
         .groupBy({ it[ChatStarTable.chatId] }) { it.toStarBadge() }
 }
 
-fun ResultRow.toChatPreview(badges: List<StarBadge>) = ChatPreview(
+fun ResultRow.toChatPreview(badges: List<StarBadge>, isBlocked: Boolean) = ChatPreview(
     chatId = ChatId(this[ChatTable.id].value),
     badges = badges,
     subject = this[ChatTable.subject],
@@ -42,7 +42,8 @@ fun ResultRow.toChatPreview(badges: List<StarBadge>) = ChatPreview(
     lastMessageAt = this[ChatTable.lastMessageAt],
     lastReadAt = this[ChatStarTable.lastReadAt],
     archivedAt = this[ChatStarTable.archivedAt],
-    createdAt = this[ChatTable.createdAt]
+    createdAt = this[ChatTable.createdAt],
+    isBlocked = isBlocked,
 )
 
 fun ResultRow.toStarBadge() = StarBadge(

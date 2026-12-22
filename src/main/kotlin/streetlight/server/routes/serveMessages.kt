@@ -4,6 +4,7 @@ import io.ktor.server.plugins.ratelimit.rateLimit
 import streetlight.server.plugins.RateLimits
 import kampfire.model.HttpProblem
 import kampfire.model.Ok
+import kampfire.model.Problem
 import klutch.server.authGate
 import klutch.server.getApi
 import klutch.server.postApi
@@ -14,6 +15,7 @@ import streetlight.model.data.toRecordId
 import streetlight.server.model.ApiScope
 import streetlight.server.service.ConnectionService
 import streetlight.server.model.getIdentity
+import streetlight.server.utils.starId
 
 fun ApiScope.serveMessages() {
     val connection = provide<ConnectionService>()
@@ -24,6 +26,7 @@ fun ApiScope.serveMessages() {
                 val newMessage = request.data.takeIf { it.isValid } ?: return@postApi HttpProblem.BadRequest
                 val identity = call.getIdentity()
                 val recipientId = dao.star.readIdByUsername(newMessage.recipient) ?: return@postApi HttpProblem.NotFound
+                if (dao.block.isBlocked(identity.starId, listOf(recipientId))) return@postApi Problem(UNDELIVERED)
                 val message = dao.message.create(identity, recipientId, newMessage)
                 connection.notifyMessage(recipientId, message)
                 Ok(Unit)
@@ -34,8 +37,10 @@ fun ApiScope.serveMessages() {
             postApi(Api.Messages.SendReply) {
                 val reply = it.data
                 val identity = call.getIdentity()
+                val memberIds = dao.message.readStarIds(reply.chatId)
+                if (dao.block.isBlocked(identity.starId, memberIds)) return@postApi Problem(UNDELIVERED)
                 val message = dao.message.create(identity, reply) ?: return@postApi HttpProblem.NotAuthorized
-                dao.message.readStarIds(reply.chatId).forEach { recipientId ->
+                memberIds.forEach { recipientId ->
                     connection.notifyMessage(recipientId, message)
                 }
                 Ok(Unit)
@@ -82,3 +87,6 @@ fun ApiScope.serveMessages() {
         }
     }
 }
+
+/** The refusal a blocked sender sees, worded as any failed delivery so they are not told why. */
+private const val UNDELIVERED = "This message could not be delivered."

@@ -4,7 +4,9 @@ import io.ktor.server.plugins.ratelimit.rateLimit
 import streetlight.server.plugins.RateLimits
 import streetlight.server.service.checkImageAndStore
 import streetlight.server.service.readStarContent
+import kampfire.model.HttpProblem
 import kampfire.model.Ok
+import kotlin.time.Clock
 import kampfire.model.Problem
 import kampfire.model.normalize
 import streetlight.model.data.LeadType
@@ -33,6 +35,18 @@ fun ApiScope.serveStars() {
     }
 
     authGate {
+        postApi(Api.Stars.Block) {
+            val blockedId = dao.star.readIdByUsername(it.data) ?: return@postApi HttpProblem.NotFound
+            dao.block.block(call.getIdentity().starId, blockedId, Clock.System.now())
+            Ok(Unit)
+        }
+
+        postApi(Api.Stars.Unblock) {
+            val blockedId = dao.star.readIdByUsername(it.data) ?: return@postApi HttpProblem.NotFound
+            dao.block.unblock(call.getIdentity().starId, blockedId)
+            Ok(Unit)
+        }
+
         getApi(Api.Stars.ValidateLogin) {
             val identity = call.getIdentity()
             dao.star.readStar(identity.username, null).toOutcome()

@@ -26,6 +26,10 @@ import kampfire.model.TimeCursor
 import kampfire.model.limitOrDefault
 import streetlight.model.data.ReplyMessage
 import streetlight.model.data.StarId
+import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.inList
+import streetlight.server.db.tables.BlockTable
 import streetlight.server.db.tables.ChatStarTable
 import streetlight.server.db.tables.ChatTable
 import streetlight.server.db.tables.MessageTable
@@ -118,11 +122,12 @@ class MessageTableDao: DbService() {
             .toList().takeIf { it.isNotEmpty() } ?: return@dbQuery emptyList()
 
         val chatBadges = ChatPreviewAspect.queryBadges(rows)
+        val blockedChatIds = readBlockedChatIds(callerId, rows)
 
         rows.map { row ->
             val chatId = row[ChatTable.id]
             val badges = chatBadges[chatId].orEmpty()
-            row.toChatPreview(badges)
+            row.toChatPreview(badges, chatId in blockedChatIds)
         }
     }
 
@@ -179,11 +184,20 @@ class MessageTableDao: DbService() {
             .toList().takeIf { it.isNotEmpty() } ?: return@dbQuery null
 
         val chatBadges = ChatPreviewAspect.queryBadges(rows)
+        val blockedChatIds = readBlockedChatIds(callerId, rows)
 
         rows.singleOrNull()?.let { row ->
             val chatId = row[ChatTable.id]
             val badges = chatBadges[chatId].orEmpty()
-            row.toChatPreview(badges)
+            row.toChatPreview(badges, chatId in blockedChatIds)
         }
     }
+
+    /** The chats among [rows] with a member [callerId] has blocked. */
+    private fun readBlockedChatIds(callerId: CallerId, rows: List<ResultRow>) = ChatStarTable
+        .join(BlockTable, JoinType.INNER, ChatStarTable.starId, BlockTable.blockedId)
+        .select(ChatStarTable.chatId)
+        .where { BlockTable.blockerId.eq(callerId.value) and ChatStarTable.chatId.inList(rows.map { it[ChatTable.id] }) }
+        .map { it[ChatStarTable.chatId] }
+        .toSet()
 }
