@@ -31,7 +31,7 @@ suspend fun DaoScope.createAgent(human: Identity, name: Username, service: Sessi
     if (dao.star.readAgentId(human.starId) != null) return AgentProblem.AlreadyCreated
 
     val validName = name.toValidOutcome().toDataOr { return it }
-    val username = Username(validName.value + Username.AGENT_ENDING)
+    val username = Username(validName.value + Username.AGENT_SUFFIX)
     if (username.value.length > Username.MAX_LENGTH) return AgentProblem.NameTooLong
     if (service.checkUsernameExists(username)) return AgentProblem.NameTaken
 
@@ -84,7 +84,7 @@ object AgentProblem {
     val NotFound = Problem("You don't have an agent.")
     val NameTaken = Problem("That username is unavailable.")
     val NameTooLong = Problem(
-        "An agent's name can have up to ${Username.MAX_LENGTH - Username.AGENT_ENDING.length} characters " +
-            "before ${Username.AGENT_ENDING}."
+        "An agent's name can have up to ${Username.MAX_LENGTH - Username.AGENT_SUFFIX.length} characters " +
+            "before ${Username.AGENT_SUFFIX}."
     )
 }

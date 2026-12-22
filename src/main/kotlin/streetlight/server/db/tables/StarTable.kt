@@ -25,7 +25,6 @@ import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.notLike
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
-import org.jetbrains.exposed.v1.datetime.CurrentDateTime
 import org.jetbrains.exposed.v1.datetime.CurrentTimestamp
 import org.jetbrains.exposed.v1.datetime.timestamp
 import org.jetbrains.exposed.v1.json.jsonb
@@ -34,7 +33,6 @@ import streetlight.model.data.IdentityVisibility
 import streetlight.model.data.PageDesign
 import streetlight.model.data.StarEdit
 import streetlight.model.data.StarId
-import kotlin.time.Clock
 
 object StarTable: UuidTable("star"), ImageColumnTable {
     // td: support hometown
@@ -72,8 +70,8 @@ object StarTable: UuidTable("star"), ImageColumnTable {
             (accountType.eq(AccountType.Agent) and humanId.isNotNull()) or
                 (accountType.neq(AccountType.Agent) and humanId.isNull())
         }
-        checkNameEnding("agent_has_name", AccountType.Agent, Username.AGENT_ENDING)
-        checkNameEnding("daemon_has_name", AccountType.Daemon, Username.DAEMON_ENDING)
+        checkNameEnding("agent_has_name", AccountType.Agent, Username.AGENT_SUFFIX)
+        checkNameEnding("daemon_has_name", AccountType.Daemon, Username.DAEMON_SUFFIX)
     }
 
     /** Checks that a name has [ending] exactly when its account is of [type]. */
