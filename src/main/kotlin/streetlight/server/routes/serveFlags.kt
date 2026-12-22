@@ -27,5 +27,15 @@ fun ApiScope.serveFlags() {
                 Ok(Unit)
             }
         }
+
+        getApi(Api.Flags.ReadOpen) {
+            call.requireAdminIdentity()
+            dao.flag.readOpen().toOutcome()
+        }
+
+        postApi(Api.Flags.Resolve) {
+            call.requireAdminIdentity()
+            if (dao.flag.resolve(it.data, Clock.System.now())) Ok(Unit) else HttpProblem.NotFound
+        }
     }
 }

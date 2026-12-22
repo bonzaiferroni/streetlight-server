@@ -16,6 +16,7 @@ object FlagTable: UuidTable("flag") {
     val recordId = uuid("record_id").index()
     val recordType = enumeration<RecordType>("record_type")
     val note = text("note").nullable()
+    val resolvedAt = timestamp("resolved_at").nullable()
     val updatedAt = timestamp("updated_at")
     val createdAt = timestamp("created_at")
 
@@ -32,6 +33,7 @@ fun ResultRow.toFlag() = Flag(
     recordId = this[FlagTable.recordId],
     recordType = this[FlagTable.recordType],
     note = this[FlagTable.note],
+    resolvedAt = this[FlagTable.resolvedAt],
     updatedAt = this[FlagTable.updatedAt],
     createdAt = this[FlagTable.createdAt],
 )
@@ -48,5 +50,6 @@ fun UpdateBuilder<*>.updateFlag(flag: Flag) {
     this[FlagTable.recordId] = flag.recordId
     this[FlagTable.recordType] = flag.recordType
     this[FlagTable.note] = flag.note
+    this[FlagTable.resolvedAt] = flag.resolvedAt
     this[FlagTable.updatedAt] = flag.updatedAt
 }
