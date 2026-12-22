@@ -15,8 +15,14 @@ object FlagTable: UuidTable("flag") {
     val policyId = reference("policy_id", PolicyTable, ReferenceOption.CASCADE).index().nullable()
     val recordId = uuid("record_id").index()
     val recordType = enumeration<RecordType>("record_type")
+    val note = text("note").nullable()
     val updatedAt = timestamp("updated_at")
     val createdAt = timestamp("created_at")
+
+    init {
+        // a streetlighter reports a record once; a later report updates it
+        uniqueIndex(flaggerId, recordId)
+    }
 }
 
 fun ResultRow.toFlag() = Flag(
@@ -25,6 +31,7 @@ fun ResultRow.toFlag() = Flag(
     policyId = toRecordIdOrNull(FlagTable.policyId),
     recordId = this[FlagTable.recordId],
     recordType = this[FlagTable.recordType],
+    note = this[FlagTable.note],
     updatedAt = this[FlagTable.updatedAt],
     createdAt = this[FlagTable.createdAt],
 )
@@ -40,5 +47,6 @@ fun UpdateBuilder<*>.updateFlag(flag: Flag) {
     this[FlagTable.policyId] = flag.policyId?.value
     this[FlagTable.recordId] = flag.recordId
     this[FlagTable.recordType] = flag.recordType
+    this[FlagTable.note] = flag.note
     this[FlagTable.updatedAt] = flag.updatedAt
 }

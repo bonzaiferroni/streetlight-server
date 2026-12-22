@@ -49,6 +49,7 @@ fun Application.serveApi(server: ServerScope) {
             serveFeeds()
             serveFeedback()
             serveBug()
+            serveFlags()
             serveSiteStatus()
             serveWebhooks()
             serveAccountActions()

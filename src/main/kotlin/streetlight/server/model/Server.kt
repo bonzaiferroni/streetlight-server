@@ -54,6 +54,7 @@ class DaoFacade(
     val media: MediaTableDao = MediaTableDao(),
     val feedback: FeedbackTableDao = FeedbackTableDao(),
     val bug: BugTableDao = BugTableDao(),
+    val flag: FlagTableDao = FlagTableDao(),
     val siteStatus: SiteStatusTableDao = SiteStatusTableDao(),
     val authToken: AuthTokenTableDao = AuthTokenTableDao(),
     val bouncedEmail: BouncedEmailTableDao = BouncedEmailTableDao(),
