@@ -1,6 +1,7 @@
 package streetlight.server.service
 
 import kampfire.api.Username
+import kampfire.api.UsernameCase
 import kampfire.api.toUsername
 import klutch.db.services.SessionService
 import kotlin.random.Random
@@ -141,13 +142,21 @@ object UsernameRoller {
 
     private val templateWeights = templates.map { tallyNames(it) }
 
-    /** Rolls a name within [MAX_ROLL_LENGTH], drawing a template by the share of names it can make. */
-    fun rollUsername(random: Random = Random): Username {
+    /**
+     * Rolls a name of at most [MAX_ROLL_LENGTH] letters, drawing a template by the share of names it can make, and
+     * joins its words in [case].
+     */
+    fun rollUsername(case: UsernameCase, random: Random = Random): Username {
         while (true) {
-            val template = drawTemplate(random)
-            val name = template.joinToString("") { it.random(random) }
-            if (name.length <= MAX_ROLL_LENGTH) return name.toUsername()
+            val words = drawTemplate(random).map { it.random(random) }
+            if (words.sumOf { it.length } <= MAX_ROLL_LENGTH) return joinWords(words, case).toUsername()
         }
+    }
+
+    private fun joinWords(words: List<String>, case: UsernameCase) = when (case) {
+        UsernameCase.Pascal -> words.joinToString("")
+        UsernameCase.Snake -> words.joinToString("_") { it.lowercase() }
+        UsernameCase.Kebab -> words.joinToString("-") { it.lowercase() }
     }
 
     private fun drawTemplate(random: Random): List<List<String>> {
@@ -178,11 +187,11 @@ object UsernameRoller {
     private fun words(text: String) = text.trim().split(Regex("""\s+"""))
 }
 
-/** Rolls a username that no one has taken, or the last roll when [ROLL_TRIES] rolls are all taken. */
-suspend fun SessionService.rollAvailableUsername(): Username {
+/** Rolls a username in [case] that no one has taken, or the last roll when [ROLL_TRIES] rolls are all taken. */
+suspend fun SessionService.rollAvailableUsername(case: UsernameCase): Username {
     repeat(ROLL_TRIES - 1) {
-        val username = UsernameRoller.rollUsername()
+        val username = UsernameRoller.rollUsername(case)
         if (!checkUsernameExists(username)) return username
     }
-    return UsernameRoller.rollUsername()
+    return UsernameRoller.rollUsername(case)
 }

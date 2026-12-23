@@ -4,6 +4,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.server.auth.principal
 import io.ktor.server.plugins.ratelimit.rateLimit
 import kampfire.api.UserApi
+import kampfire.api.UsernameCase
 import kampfire.api.deobfuscatePassword
 import kampfire.model.AccountType
 import kampfire.model.AuthProblem
@@ -71,8 +72,8 @@ fun ApiScope.serveSession() {
         }
     }
 
-    getApi(UserApi.RollUsername) {
-        Ok(service.rollAvailableUsername())
+    getApi(UserApi.RollUsername, UsernameCase::valueOf) {
+        Ok(service.rollAvailableUsername(it.data))
     }
 
     getApi(UserApi.Login.CheckGuest) {
