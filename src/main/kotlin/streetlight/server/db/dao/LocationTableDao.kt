@@ -1,5 +1,9 @@
 package streetlight.server.db.dao
 
+import kampfire.api.toSlug
+import kampfire.api.toUsername
+import streetlight.model.data.ClaimType
+import streetlight.model.data.HostClaim
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kampfire.api.Slug
 import kampfire.model.Distance
@@ -98,8 +102,11 @@ class LocationTableDao : DbService() {
         val isOwnerOrNull = callerId?.let { LocationTable.hostId.isNull() or LocationTable.hostId.eq(it.value) }
             ?: LocationTable.hostId.isNull()
         val mayEdit = if (isAdmin) null else isOwnerOrNull
+        val currentHostId = LocationTable.select(LocationTable.hostId).where { LocationTable.id.eq(locationId) }
+            .singleOrNull()?.get(LocationTable.hostId)?.value
+        val claimId = callerId.takeIf { edit.isHost == true && it?.value != currentHostId }
         LocationTable.updateReturning(where = { LocationTable.id.eq(locationId) andIfNotNull mayEdit }) {
-            it.updateLocation(location, callerId.takeIf { edit.isHost == true }, slugRecord)
+            it.updateLocation(location, claimId, slugRecord)
         }.singleOrNull()?.toLocation()
     }
 
@@ -286,6 +293,21 @@ class LocationTableDao : DbService() {
     }
 
     /** Whether [callerId] hosts the location. */
+    /** Every hosted location as a [HostClaim]. */
+    suspend fun readHostClaims() = dbQuery {
+        LocationTable.select(LocationTable.name, LocationTable.slug, LocationTable.host, LocationTable.hostedAt)
+            .where { LocationTable.host.isNotNull() }
+            .map {
+                HostClaim(
+                    name = it[LocationTable.name] ?: "Unnamed location",
+                    slug = it[LocationTable.slug].toSlug(),
+                    host = it[LocationTable.host]!!.toUsername(),
+                    hostedAt = it[LocationTable.hostedAt],
+                    claimType = ClaimType.Location,
+                )
+            }
+    }
+
     suspend fun isHost(locationId: LocationId, callerId: CallerId) = dbQuery {
         LocationTable.select(LocationTable.id)
             .where { LocationTable.id.eq(locationId) and LocationTable.hostId.eq(callerId) }

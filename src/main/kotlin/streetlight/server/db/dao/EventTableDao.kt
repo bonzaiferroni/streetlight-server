@@ -33,7 +33,11 @@ import streetlight.server.db.tables.selectWith
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.update
+import streetlight.model.data.ClaimType
 import streetlight.model.data.Event
+import streetlight.model.data.HostClaim
+import kampfire.api.toSlug
+import kampfire.api.toUsername
 import streetlight.model.data.EventId
 import streetlight.model.data.EventEdit
 import streetlight.model.data.EventStatus
@@ -92,6 +96,21 @@ class EventTableDao: DbService() {
     }
 
     /** Whether the caller hosts the event, or it has no host. */
+    /** Every hosted event as a [HostClaim]. */
+    suspend fun readHostClaims() = dbQuery {
+        EventTable.select(EventTable.title, EventTable.slug, EventTable.host, EventTable.hostedAt)
+            .where { EventTable.host.isNotNull() }
+            .map {
+                HostClaim(
+                    name = it[EventTable.title],
+                    slug = it[EventTable.slug].toSlug(),
+                    host = it[EventTable.host]!!.toUsername(),
+                    hostedAt = it[EventTable.hostedAt],
+                    claimType = ClaimType.Event,
+                )
+            }
+    }
+
     suspend fun canEdit(eventId: EventId, callerId: CallerId) = dbQuery {
         EventTable.selectAll()
             .where { EventTable.id.eq(eventId) and (EventTable.hostId.isNull() or EventTable.hostId.eq(callerId)) }

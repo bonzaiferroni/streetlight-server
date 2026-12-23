@@ -5,6 +5,8 @@ import streetlight.server.plugins.RateLimits
 import streetlight.server.service.OmniService
 import streetlight.server.service.HostProblem
 import streetlight.server.service.createEvent
+import streetlight.server.service.sendHostClaimNotice
+import streetlight.model.ui.EventRoute
 import streetlight.server.service.readEventUpdaterContent
 import streetlight.server.service.updateEvent
 import io.ktor.http.HttpStatusCode
@@ -100,6 +102,7 @@ fun ApiScope.serveEvents() {
                     if (outcome is Ok) {
                         val slug = outcome.data.slug
                         omni.sendEventCreated(title, slug, identity.username)
+                        if (edit.isHost == true) sendHostClaimNotice(identity, title, EventRoute(slug).toRelativePath())
                     }
                 }
             }

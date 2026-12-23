@@ -1,5 +1,6 @@
 package streetlight.server.service
 
+import io.github.oshai.kotlinlogging.Level
 import kampfire.model.AccountType
 import kampfire.model.CoreProblem
 import kampfire.model.Ok
@@ -8,6 +9,12 @@ import kampfire.model.Outcome
 import kampfire.model.Problem
 import kampfire.model.toDataOr
 import klutch.db.model.CallerId
+import klutch.db.model.Identity
+import kotlinx.html.a
+import kotlinx.html.body
+import kotlinx.html.html
+import kotlinx.html.p
+import kotlinx.html.stream.createHTML
 import streetlight.model.data.EditType
 import streetlight.model.data.GatherEventStatus
 import streetlight.model.data.ParseOutcome
@@ -15,12 +22,15 @@ import streetlight.model.data.Location
 import streetlight.model.data.LocationEdit
 import streetlight.model.data.LocationId
 import streetlight.model.data.toEdit
+import streetlight.model.ui.StarRoute
 import streetlight.model.utils.expandAddress
 import streetlight.server.service.createEditTask
 import streetlight.server.service.readOrCreateCity
 import streetlight.server.db.tables.LocationTable
 import streetlight.server.model.DataScope
+import streetlight.server.model.Email
 import streetlight.server.utils.TimeZones
+import streetlight.server.utils.starId
 import streetlight.server.utils.toStarId
 
 /**
@@ -112,6 +122,32 @@ suspend fun DataScope.readGatherStatus(locationId: LocationId, hostId: CallerId?
             GatherEventStatus.Ready(outcome, dao.event.readLatestEvents(locationId))
         else -> GatherEventStatus.Blocked(link.access, link.content, outcome)
     }
+}
+
+/**
+ * Emails support of a new host claim by [identity] on [name], whose page is at [path]. A failed send is logged, and
+ * the claim stands.
+ */
+internal suspend fun DataScope.sendHostClaimNotice(identity: Identity, name: String, path: String) {
+    val email = dao.star.readAccount(identity.starId)?.email?.value ?: "none given"
+    val pageUrl = "$hostAddress$path"
+    val profileUrl = "$hostAddress${StarRoute(identity.username).toRelativePath()}"
+    val claim = "${identity.username} claimed $name."
+    val listed = "Every claim is listed on the front desk."
+
+    val htmlBody = createHTML().html {
+        body {
+            p { +claim }
+            p { +"Email: $email" }
+            p { a(href = pageUrl) { +"Page" }; +" · "; a(href = profileUrl) { +"Profile" } }
+            p { +listed }
+        }
+    }
+    val textBody = "$claim\nEmail: $email\nPage: $pageUrl\nProfile: $profileUrl\n$listed"
+    runCatching {
+        val notice = Email(appEmail.support, appEmail.support, "Host claim: $name", htmlBody, textBody)
+        client.postmark.sendEmail(notice).also { if (it.errorCode != 0) error("error code ${it.errorCode}") }
+    }.onFailure { log("host claim notice not sent for $name: ${it.message}", Level.ERROR) }
 }
 
 /** Problems of hosting a location or an event. */

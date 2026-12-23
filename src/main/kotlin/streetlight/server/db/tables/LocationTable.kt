@@ -16,6 +16,7 @@ import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.dao.id.UuidTable
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.datetime.timestamp
+import kotlin.time.Clock
 import org.jetbrains.exposed.v1.json.jsonb
 import koala.model.ExtraLink
 import streetlight.model.data.HoursSchedule
@@ -32,6 +33,7 @@ object LocationTable: UuidTable("location"), SlugTable, ImageColumnTable {
     override val slug = text("slug").uniqueIndex()
     override val pastSlug = text("past_slug").index().nullable()
     val host = text("host").index().nullable()
+    val hostedAt = timestamp("hosted_at").nullable()
     val scout = text("scout").index().nullable()
     val name = text("name").nullable()
     val description = text("description").transformMarkdown().nullable()
@@ -83,9 +85,12 @@ fun UpdateBuilder<*>.createLocation(location: Location, starId: CallerId?, hostI
     updateLocation(location, hostId, slugRecord)
 }
 
-/** Writes [location], and [hostId] as its host when given; a `null` host leaves the current one. */
+/** Writes [location], and [hostId] as its new host when given; a `null` host leaves the current one. */
 fun UpdateBuilder<*>.updateLocation(location: Location, hostId: CallerId?, slugRecord: SlugRecord) {
-    hostId?.let { this[LocationTable.hostId] = it.value }
+    hostId?.let {
+        this[LocationTable.hostId] = it.value
+        this[LocationTable.hostedAt] = Clock.System.now()
+    }
     this[LocationTable.slug] = slugRecord.slug.value
     this[LocationTable.pastSlug] = slugRecord.pastSlug?.value
     this[LocationTable.mapId] = location.mapId

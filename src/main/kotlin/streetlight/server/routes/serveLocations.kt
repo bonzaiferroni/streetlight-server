@@ -20,6 +20,8 @@ import streetlight.server.model.*
 import klutch.server.authGate
 import streetlight.server.service.HostProblem
 import streetlight.server.service.createLocation
+import streetlight.server.service.sendHostClaimNotice
+import streetlight.model.ui.LocationRoute
 import streetlight.server.service.updateLocation
 import streetlight.server.utils.TimeZones
 
@@ -92,7 +94,12 @@ fun ApiScope.serveLocations() {
                 val edit = request.data
                 val identity = call.getIdentity()
                 if (edit.isHost == true && !identity.canHostLocation) return@postApi HostProblem.NotRegistered
-                createLocation(identity.callerId, edit)
+                createLocation(identity.callerId, edit).also { outcome ->
+                    if (outcome is Ok && edit.isHost == true) {
+                        val location = outcome.data
+                        sendHostClaimNotice(identity, location.name ?: "a location", LocationRoute(location.slug).toRelativePath())
+                    }
+                }
             }
         }
 
@@ -102,8 +109,21 @@ fun ApiScope.serveLocations() {
                 val locationId = requireNotNull(edit.locationId)
                 val identity = call.getIdentity()
                 if (edit.isHost == true && !identity.canHostLocation) return@postApi HostProblem.NotRegistered
-                updateLocation(locationId, identity.callerId, edit, isAdmin = identity.isAdmin)
+                val isClaim = edit.isHost == true && !dao.location.isHost(locationId, identity.callerId)
+                updateLocation(locationId, identity.callerId, edit, isAdmin = identity.isAdmin).also { outcome ->
+                    if (outcome is Ok && isClaim) {
+                        val location = outcome.data
+                        sendHostClaimNotice(identity, location.name ?: "a location", LocationRoute(location.slug).toRelativePath())
+                    }
+                }
             }
+        }
+
+        getApi(Api.HostClaims) {
+            call.requireAdminIdentity()
+            (dao.location.readHostClaims() + dao.event.readHostClaims())
+                .sortedWith(compareByDescending(nullsFirst()) { it.hostedAt })
+                .toOutcome()
         }
 
         getApi(Api.Locations.ReadHosted) {

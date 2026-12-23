@@ -27,6 +27,7 @@ object EventTable : UuidTable("event"), SlugTable, ImageColumnTable {
     override val slug = text("slug").uniqueIndex()
     override val pastSlug = text("past_slug").index().nullable()
     val host = text("host").index().nullable()
+    val hostedAt = timestamp("hosted_at").nullable()
     val scout = text("scout").index().nullable()
     val locationSlug = text("location_slug").index().default("")
     val title = text("title")
@@ -68,6 +69,7 @@ fun UpdateBuilder<*>.createEvent(event: Event, scoutId: CallerId?, hostId: Calle
     this[EventTable.id] = event.eventId.value
     this[EventTable.scoutId] = scoutId?.value
     this[EventTable.hostId] = hostId?.value
+    this[EventTable.hostedAt] = hostId?.let { event.createdAt }
     this[EventTable.locationId] = event.locationId.value
     this[EventTable.currentRequestId] = event.currentRequestId?.value
     this[EventTable.createdAt] = event.createdAt
