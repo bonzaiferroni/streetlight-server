@@ -72,8 +72,10 @@ fun ApiScope.serveSession() {
         }
     }
 
-    getApi(UserApi.RollUsername, UsernameCase::valueOf) {
-        Ok(service.rollAvailableUsername(it.data))
+    rateLimit(RateLimits.UsernameRolls) {
+        getApi(UserApi.RollUsername, UsernameCase::valueOf) {
+            Ok(service.rollAvailableUsername(it.data))
+        }
     }
 
     getApi(UserApi.Login.CheckGuest) {

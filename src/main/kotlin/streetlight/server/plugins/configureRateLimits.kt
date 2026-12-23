@@ -19,6 +19,7 @@ fun Application.configureRateLimits(withLimits: Boolean) {
     val searchLimit = if (withLimits) 30 else Int.MAX_VALUE
     val postingLimit = if (withLimits) 20 else Int.MAX_VALUE
     val connectionLimit = if (withLimits) 30 else Int.MAX_VALUE
+    val rollLimit = if (withLimits) 60 else Int.MAX_VALUE
 
     install(RateLimit) {
         register(RateLimits.Login) {
@@ -57,6 +58,10 @@ fun Application.configureRateLimits(withLimits: Boolean) {
             rateLimiter(limit = connectionLimit, refillPeriod = 60.seconds)
             requestKey { call -> call.callerIp() }
         }
+        register(RateLimits.UsernameRolls) {
+            rateLimiter(limit = rollLimit, refillPeriod = 60.seconds)
+            requestKey { call -> call.callerIp() }
+        }
     }
 }
 
@@ -76,6 +81,8 @@ object RateLimits {
     val Posting = RateLimitName("posting")
     /** Connections held open: Talk, Omni and Spirit Vision, counted as they are opened. */
     val Connections = RateLimitName("connections")
+    /** Username rolls, open to anyone, each checked against taken names. */
+    val UsernameRolls = RateLimitName("username-rolls")
 }
 
 private fun ApplicationCall.callerIp() = request.origin.remoteHost
