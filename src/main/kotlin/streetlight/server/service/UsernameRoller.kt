@@ -50,7 +50,7 @@ object UsernameRoller {
         Cat Crow Fox Rat Owl Moth Bat Toad Gull Mutt Hound Pigeon Possum Sparrow Cricket Beetle Raccoon Mouse
         Dog Pup Kitten Ferret Badger Otter Skunk Squirrel Hare Frog Snail Wasp Bee Ant Lizard Gecko Newt Magpie
         Raven Robin Wren Finch Duck Goose Swan Heron Bear Wolf Coyote Weasel Mole Eel Crab Pug Hen Cub Yak Emu
-        Elk Koi Gnat Slug Lark
+        Elk Koi Gnat Slug Lark Boa
         """
     )
     private val eats = words(
