@@ -18,6 +18,7 @@ import streetlight.model.data.toRecordId
 import streetlight.model.utils.expandAddress
 import streetlight.server.model.*
 import klutch.server.authGate
+import streetlight.server.service.HostProblem
 import streetlight.server.service.createLocation
 import streetlight.server.service.updateLocation
 import streetlight.server.utils.TimeZones
@@ -90,6 +91,7 @@ fun ApiScope.serveLocations() {
             postApi(Api.Locations.CreateLocation) { request ->
                 val edit = request.data
                 val identity = call.getIdentity()
+                if (edit.isHost == true && !identity.canHostLocation) return@postApi HostProblem.NotRegistered
                 createLocation(identity.callerId, edit)
             }
         }
@@ -99,6 +101,7 @@ fun ApiScope.serveLocations() {
                 val edit = request.data
                 val locationId = requireNotNull(edit.locationId)
                 val identity = call.getIdentity()
+                if (edit.isHost == true && !identity.canHostLocation) return@postApi HostProblem.NotRegistered
                 updateLocation(locationId, identity.callerId, edit, isAdmin = identity.isAdmin)
             }
         }

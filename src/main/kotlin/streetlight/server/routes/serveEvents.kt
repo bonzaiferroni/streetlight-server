@@ -3,6 +3,7 @@ package streetlight.server.routes
 import io.ktor.server.plugins.ratelimit.rateLimit
 import streetlight.server.plugins.RateLimits
 import streetlight.server.service.OmniService
+import streetlight.server.service.HostProblem
 import streetlight.server.service.createEvent
 import streetlight.server.service.readEventUpdaterContent
 import streetlight.server.service.updateEvent
@@ -93,6 +94,7 @@ fun ApiScope.serveEvents() {
                 val identity = call.getIdentity()
                 val edit = request.data
                 val title = requireNotNull(edit.title)
+                if (edit.isHost == true && !identity.canHostLocation) return@postApi HostProblem.NotRegistered
 
                 createEvent(identity.callerId, edit).also { outcome ->
                     if (outcome is Ok) {

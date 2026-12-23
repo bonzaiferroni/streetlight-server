@@ -113,3 +113,8 @@ suspend fun DataScope.readGatherStatus(locationId: LocationId, hostId: CallerId?
         else -> GatherEventStatus.Blocked(link.access, link.content, outcome)
     }
 }
+
+/** Problems of hosting a location or an event. */
+object HostProblem {
+    val NotRegistered = Problem("Only a registered streetlighter can host. Sign up to claim it.")
+}
