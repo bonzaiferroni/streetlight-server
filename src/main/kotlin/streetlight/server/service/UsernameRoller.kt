@@ -130,13 +130,17 @@ object UsernameRoller {
         listOf(listOf("The"), adjectives, nouns),                                 // TheSlyRaccoon
         listOf(things, critters),                                                 // CurbCrow
         listOf(roles, listOf("Of"), listOf("The"), places),                       // MayorOfTheStoop
-        listOf(adjectives, things, critters),                                     // NeonCurbCrow
         listOf(verbs, listOf("The"), (nouns + flocks).distinct()),                // ChaseTheMoon, FeedTheCrows
         listOf(things, roles),                                                    // TacoBaron
         listOf(nouns, listOf("And"), nouns),                                      // BanjoAndOwl
+        listOf(verbs, listOf("The"), adjectives, (nouns + flocks).distinct()),    // ChaseTheNeonMoon
+    )
+
+    /** Denser templates, held back until the drawn ones run short of free names. */
+    private val reserveTemplates = listOf(
+        listOf(adjectives, things, critters),                                     // NeonCurbCrow
         listOf(adjectives, things, roles),                                        // FuzzyTacoBaron
         listOf(adjectives, critters, roles),                                      // SlyOwlWizard
-        listOf(verbs, listOf("The"), adjectives, (nouns + flocks).distinct()),    // ChaseTheNeonMoon
         listOf(adjectives, roles, listOf("Of"), places),                          // SlyMayorOfDocks
     )
 
