@@ -24,6 +24,7 @@ import klutch.server.postApi
 import klutch.server.provide
 import kotlinx.coroutines.launch
 import streetlight.server.service.createRegisteredUser
+import streetlight.server.service.rollAvailableUsername
 import streetlight.server.service.requestEmailVerification
 import streetlight.server.model.ApiScope
 import streetlight.server.service.ConnectionService
@@ -70,8 +71,8 @@ fun ApiScope.serveSession() {
         }
     }
 
-    getApi(UserApi.GenerateUsername) {
-        Ok(service.generateUsername())
+    getApi(UserApi.RollUsername) {
+        Ok(service.rollAvailableUsername())
     }
 
     getApi(UserApi.Login.CheckGuest) {

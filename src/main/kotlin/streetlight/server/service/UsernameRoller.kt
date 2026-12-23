@@ -1,5 +1,13 @@
 package streetlight.server.service
 
+import kampfire.api.Username
+import kampfire.api.toUsername
+import klutch.db.services.SessionService
+import kotlin.random.Random
+
+private const val MAX_ROLL_LENGTH = 16
+private const val ROLL_TRIES = 5
+
 /** The word lists and templates that "Choose for me" rolls a username from. */
 object UsernameRoller {
     // adjectives
@@ -131,5 +139,50 @@ object UsernameRoller {
         listOf(adjectives, roles, listOf("Of"), places),                          // SlyMayorOfDocks
     )
 
+    private val templateWeights = templates.map { tallyNames(it) }
+
+    /** Rolls a name within [MAX_ROLL_LENGTH], drawing a template by the share of names it can make. */
+    fun rollUsername(random: Random = Random): Username {
+        while (true) {
+            val template = drawTemplate(random)
+            val name = template.joinToString("") { it.random(random) }
+            if (name.length <= MAX_ROLL_LENGTH) return name.toUsername()
+        }
+    }
+
+    private fun drawTemplate(random: Random): List<List<String>> {
+        var pick = random.nextInt(templateWeights.sum())
+        templates.forEachIndexed { index, template ->
+            pick -= templateWeights[index]
+            if (pick < 0) return template
+        }
+        error("pick exceeds the total weight")
+    }
+
+    /** Counts the names [template] can make within [MAX_ROLL_LENGTH], by convolving the word lengths of its slots. */
+    private fun tallyNames(template: List<List<String>>): Int {
+        var counts = IntArray(MAX_ROLL_LENGTH + 1).also { it[0] = 1 }
+        template.forEach { slot ->
+            val next = IntArray(MAX_ROLL_LENGTH + 1)
+            counts.forEachIndexed { length, count ->
+                slot.forEach { word ->
+                    val joined = length + word.length
+                    if (count > 0 && joined <= MAX_ROLL_LENGTH) next[joined] += count
+                }
+            }
+            counts = next
+        }
+        return counts.sum()
+    }
+
     private fun words(text: String) = text.trim().split(Regex("""\s+"""))
+}
+
+/** Rolls a username that no one has taken, or the last roll when [ROLL_TRIES] rolls are all taken. */
+suspend fun SessionService.rollAvailableUsername(): Username {
+    repeat(ROLL_TRIES - 1) {
+        val username = UsernameRoller.rollUsername()
+        if (!checkUsernameExists(username)) return username
+    }
+    return UsernameRoller.rollUsername()
 }

@@ -133,8 +133,6 @@ class StarSessionDao(): DbService(), SessionService {
         StarTable.select(StarTable.username).where { StarTable.username.lowerCase().eq(username.value.lowercase()) }.any()
     }
 
-    override suspend fun generateUsername() = "${getAdjective()}${getNoun()}".toUsername()
-
     override suspend fun readSessionIdentity(token: Token) = dbQuery {
         val hashedToken = hashToken(token)
         SessionTable.innerJoin(StarTable).select(identityColumns).where {
@@ -186,9 +184,6 @@ class StarSessionDao(): DbService(), SessionService {
             it[StarTable.username].toUsername()
         }
     }
-
-    private fun getAdjective() = "TheWhole"
-    private fun getNoun() = "Enchilada"
 }
 
 private val identityColumns = listOf(
