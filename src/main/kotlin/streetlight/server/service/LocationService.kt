@@ -24,8 +24,6 @@ import streetlight.model.data.LocationId
 import streetlight.model.data.toEdit
 import streetlight.model.ui.StarRoute
 import streetlight.model.utils.expandAddress
-import streetlight.server.service.createEditTask
-import streetlight.server.service.readOrCreateCity
 import streetlight.server.db.tables.LocationTable
 import streetlight.server.model.DataScope
 import streetlight.server.model.Email
@@ -35,7 +33,7 @@ import streetlight.server.utils.toStarId
 
 /**
  * Creates a location in its city when it names one, the city created when new, and logs the edit of a caller. The edit is sent for review
- * when it asks for one or the caller is a new scout, which a daemon never is. Fails when its image cannot be stored and [isImageRequired];
+ * when it asks for one or the caller is a new scout, unless the caller is a daemon. Fails when its image cannot be stored and [isImageRequired];
  * otherwise the location is created without the image.
  */
 suspend fun DataScope.createLocation(
@@ -52,8 +50,9 @@ suspend fun DataScope.createLocation(
     val editLogId = dao.editLog.create(EditType.Create, location.toEdit(), location.locationId, callerId)
     val star = dao.star.readStar(callerId.toStarId()) ?: error("star not found")
 
-    val isNewScout = star.scoutLevel == 0 && star.accountType != AccountType.Daemon
-    if (preparedEdit.needsReview || isNewScout) {
+    // a daemon's location, the crawler's, is never sent for review, whatever it lacks
+    val needsReview = preparedEdit.needsReview || star.scoutLevel == 0
+    if (needsReview && star.accountType != AccountType.Daemon) {
         createEditTask(editLogId)
     }
     Ok(location)
