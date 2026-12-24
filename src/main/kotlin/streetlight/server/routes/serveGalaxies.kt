@@ -101,6 +101,9 @@ fun ApiScope.serveGalaxies() {
             postApi(Api.Galaxies.CreateGalaxy) {
                 val edit = it.data
                 val identity = call.getIdentity()
+                if (identity.accountType == AccountType.Guest) {
+                    return@postApi Problem("Only a registered streetlighter can found a galaxy.")
+                }
                 val slug = edit.slug?.takeIf { slug -> slug.isValid() } ?: return@postApi CoreProblem.InvalidSlug
                 galaxyEditProblemOrNull(edit)?.let { problem -> return@postApi problem }
                 if (!dao.galaxy.isSlugAvailable(slug)) return@postApi HttpProblem.Conflict
