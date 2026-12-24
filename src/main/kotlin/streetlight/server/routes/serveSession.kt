@@ -113,9 +113,11 @@ fun ApiScope.serveSession() {
     authGate(true) {
         postApi(UserApi.Logout) {
             log.debug { "logging out" }
-            val principal = call.principal<SessionIdentity>() ?: error("principal not found")
-            service.deleteSession(principal.session.token)
-            connection.exitSession(principal.identity.starId, principal.session.sessionId)
+            // a session already gone, as after its account is deleted, leaves only the cookie to clear
+            call.principal<SessionIdentity>()?.let { principal ->
+                service.deleteSession(principal.session.token)
+                connection.exitSession(principal.identity.starId, principal.session.sessionId)
+            }
             call.appendSessionCookie(null)
             Ok(true)
         }
