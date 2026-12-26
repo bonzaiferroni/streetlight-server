@@ -65,7 +65,6 @@ fun ApiScope.servePages(resource: PageResource) {
     suspend fun renderScreen(screen: Screen, arg: String?, caller: Identity?, call: ApplicationCall): HtmlRender? {
         return when (screen) {
             Screen.Home -> renderHome(caller?.callerId, call.request.queryParameters.readFeedType(), resource)
-            Screen.AboutApp -> renderAboutApp(resource)
             Screen.Contribute -> renderContribute(resource)
             Screen.Connect -> renderConnect(call.request.queryParameters.readConnectType() ?: OnboardType.Business, resource)
             Screen.Location -> renderLocation(arg, caller, resource)
@@ -215,12 +214,6 @@ fun ApiScope.renderNotFound(resource: PageResource): HtmlRender {
         appPage("Oops", Screen.Error, resource) {
             +"We didn't find it :("
         }
-    }
-}
-
-suspend fun ApiScope.renderAboutApp(resource: PageResource): HtmlRender {
-    return HtmlRender {
-        aboutPage(resource)
     }
 }
 

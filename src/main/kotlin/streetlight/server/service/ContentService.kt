@@ -15,6 +15,7 @@ import streetlight.model.data.LocationUpdaterContent
 import streetlight.model.data.SkillContent
 import streetlight.model.data.SkillId
 import streetlight.model.data.StarContent
+import streetlight.server.docs.SiteDocSource
 import streetlight.web.model.SiteDocTable
 import streetlight.web.model.SiteDocTree
 
@@ -81,6 +82,7 @@ fun DaoScope.readDocContent(docId: DocId): DocContent? {
     val node = SiteDocTree.nodes[docId] ?: return null
     return DocContent(
         node = node,
+        sections = SiteDocSource.sections.getValue(docId),
         table = SiteDocTable
     )
 }
