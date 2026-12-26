@@ -12,6 +12,7 @@ import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -25,7 +26,7 @@ import streetlight.server.plugins.logger
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** The single-use tokens sent by email. A token is consumed rather than deleted. */
+/** The single-use tokens sent by email. A token is consumed when used, and deleted once it expires. */
 class AuthTokenTableDao: DbService() {
     suspend fun createToken(token: AuthToken) = dbQuery {
         AuthTokenTable.insert {
@@ -78,6 +79,11 @@ class AuthTokenTableDao: DbService() {
         }) {
             it[AuthTokenTable.consumedAt] = instant
         }
+    }
+
+    /** Deletes the tokens that expired before [now], and the addresses they hold, returning the count. */
+    suspend fun deleteExpiredTokens(now: Instant): Int = dbQuery {
+        AuthTokenTable.deleteWhere { AuthTokenTable.expiresAt.less(now) }
     }
 
     suspend fun readIsVerifyEmailTokenActive(callerId: CallerId) = dbQuery {

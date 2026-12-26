@@ -205,7 +205,7 @@ class AccountDeletionTest : DatabaseTest() {
             val activeGuestId = registerGuest("active", idleFor = 29.days)
             val userId = registerAlice().also { setIdle(it, 400.days) }
 
-            TableDaemon(this).sweepGuests(Clock.System.now())
+            TableDaemon(this).checkGuests(Clock.System.now())
 
             assertNull(dao.star.readAccount(idleGuestId), "the idle guest should be gone")
             assertNotNull(dao.star.readAccount(activeGuestId), "a guest within the period should stay")

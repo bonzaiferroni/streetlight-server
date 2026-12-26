@@ -19,7 +19,7 @@ private val log = KotlinLogging.logger(TableDaemon::class.simpleName!!)
 
 /**
  * Refreshes the upcoming event counts of locations, cities, and galaxies every fifteen minutes, and daily the map
- * priorities of locations. Deletes the guests who have been idle too long, daily.
+ * priorities of locations. Deletes the guests who have been idle too long and the expired email tokens, daily.
  */
 class TableDaemon(
     private val server: DataScope,
@@ -50,9 +50,19 @@ class TableDaemon(
         launch {
             while (true) {
                 try {
-                    sweepGuests(Clock.System.now())
+                    checkGuests(Clock.System.now())
                 } catch (e: Exception) {
-                    log.error(e) { "Failed to sweep guests" }
+                    log.error(e) { "Failed to check guests" }
+                }
+                delay(1.days)
+            }
+        }
+        launch {
+            while (true) {
+                try {
+                    checkTokens(Clock.System.now())
+                } catch (e: Exception) {
+                    log.error(e) { "Failed to check tokens" }
                 }
                 delay(1.days)
             }
@@ -60,10 +70,16 @@ class TableDaemon(
     }
 
     /** Deletes the account of each guest idle for [GUEST_ACTIVITY_PERIOD] at [now]. */
-    suspend fun sweepGuests(now: Instant) {
+    suspend fun checkGuests(now: Instant) {
         val starIds = dao.star.readIdleGuestIds(now - GUEST_ACTIVITY_PERIOD)
         val deletedCount = starIds.count { server.deleteAccount(it) is Ok }
         if (starIds.isNotEmpty()) log.info { "Swept $deletedCount of ${starIds.size} idle guests" }
+    }
+
+    /** Deletes the email tokens expired at [now], so an address removed from an account is not kept in them. */
+    suspend fun checkTokens(now: Instant) {
+        val deletedCount = dao.authToken.deleteExpiredTokens(now)
+        if (deletedCount > 0) log.info { "Deleted $deletedCount expired tokens" }
     }
 
     suspend fun aggregate(now: Instant) {
