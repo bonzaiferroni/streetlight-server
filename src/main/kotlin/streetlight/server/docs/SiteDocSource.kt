@@ -18,5 +18,6 @@ object SiteDocSource {
         SiteDoc.Roadmap.docId to RoadmapSections,
         SiteDoc.Privacy.docId to PrivacySections,
         SiteDoc.Guidelines.docId to GuidelinesSections,
+        SiteDoc.PageIntro.docId to PageIntroSections,
     )
 }
