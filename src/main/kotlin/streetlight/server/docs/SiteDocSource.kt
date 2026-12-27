@@ -19,5 +19,6 @@ object SiteDocSource {
         SiteDoc.Privacy.docId to PrivacySections,
         SiteDoc.Guidelines.docId to GuidelinesSections,
         SiteDoc.PageIntro.docId to PageIntroSections,
+        SiteDoc.Listing.docId to ListingSections,
     )
 }
