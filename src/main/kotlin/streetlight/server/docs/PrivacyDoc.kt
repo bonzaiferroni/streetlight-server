@@ -125,7 +125,7 @@ The map can show your location if you give your browser permission. Currently, y
 
 #### Server logs---
 
-Our server keeps a log of the requests it receives, with the IP address and browser of each. We use the log to find problems and prevent abuse, and delete it after 14 days.
+Our server logs the IP address and user-agent of each request. We use the log to find problems and prevent abuse, and delete it after 14 days.
 
 #### Feedback and bug reports---
 
