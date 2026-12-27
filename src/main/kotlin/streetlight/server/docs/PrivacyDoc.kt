@@ -4,9 +4,11 @@ package streetlight.server.docs
 
 import kampfire.api.toMarkdown
 import koala.model.DocSection
+import koala.model.toElementId
 import streetlight.model.ui.FrontDeskRoute
 import streetlight.model.ui.StarConfigRoute
 import streetlight.web.model.SiteDoc
+import streetlight.web.model.route
 
 /** The sections of `SiteDoc.Privacy`. */
 internal val PrivacySections get() = listOf(
@@ -15,18 +17,21 @@ internal val PrivacySections get() = listOf(
     DocSection(SiteDoc.AccountTitle, YourAccountContent),
     DocSection("Information collected automatically", CollectedAutomaticallyContent),
     DocSection("Information shared with third parties", ThirdPartiesContent),
+    DocSection("Data retention", DataRetentionContent),
+    DocSection("Security", SecurityContent),
+    DocSection("Changes and contact", ChangesContent),
 )
 
 // language="MD"
 private val PrivacyIntro get() = """
 
-We built Streetlight to have a high level of transparency and control over the information you share. Here is what we collect, why we collect it, and what you can control.
+We built Streetlight to be transparent and offer a high level of control over the information you share. Here is what we collect, why we collect it, and what you can control.
 
 ### In a nutshell---
 * We aim to collect only the information the site's features need. It is possible to use many features without creating an account. !["I need my privacy"](/www/lottie/astronaut-reading.json) 
 * We do not sell or give information to third parties beyond the functionality of site features and a lawful subpoena by a recognized authority. 
 * We do not show ads or share information with advertisers.
-* We provide functionality to help you keep track of what information you share and easily remove it.
+* You can remove your posts, comments and events at any time, and delete your account.
 * Streetlight is open source and can be inspected to verify an effective implementation of these policies. 
 
 #### Important limitations 
@@ -67,7 +72,7 @@ Direct messages are private to the people in the conversation. They are stored o
 // language="MD"
 private val YourAccountContent get() = """
 
-You can browse nearly all of Streetlight without an account. An account is needed to post or join a conversation.
+You can browse nearly all of Streetlight without an account. An account is needed to post or join a conversation. Accounts are for people 17 or older. 
 
 #### Guest accounts---
 
@@ -151,5 +156,40 @@ We use AI services for some of the work of running Streetlight, such as investig
 #### Legal requests---
 
 We provide information in response to a lawful subpoena by a recognized authority.
+
+""".toMarkdown()
+
+// language="MD"
+private val DataRetentionContent get() = """
+
+We keep your information for as long as you have an account. [Deleting your account](${SiteDoc.Privacy.route.toRelativePath()}#${SiteDoc.AccountTitle.toElementId().identifier}) describes what is deleted with it and what is kept.
+
+Some information is deleted after a set period:
+
+* **Guest accounts**: after 30 days without activity
+* **Server logs**: after 14 days
+* **Backups** of our database: after 30 days
+
+""".toMarkdown()
+
+// language="MD"
+private val SecurityContent get() = """
+
+We protect your information in several ways:
+
+* **Encrypted connections**: information sent between your browser and Streetlight is encrypted.
+* **Passwords**: each password is converted to a hash before storage.
+* **Account changes**: if you have a verified email address, we send a notification email for important account configuration changes, like a changed password or email address. The email contains a link to lock the account, in case the action was not initiated by you.
+
+""".toMarkdown()
+
+// language="MD"
+private val ChangesContent get() = """
+
+As we work on Streetlight, we will update this document to cover any new functionality. Streetlight is open source, so [every change](https://github.com/bonzaiferroni/streetlight-server/commits/main/src/main/kotlin/streetlight/server/docs/PrivacyDoc.kt) is public.
+
+We have a Disclosures page that tracks incidents where data is leaked or improperly accessed.
+
+For questions or concerns about your privacy, contact us on the [Help & Feedback](${FrontDeskRoute.toRelativePath()}) page.
 
 """.toMarkdown()
