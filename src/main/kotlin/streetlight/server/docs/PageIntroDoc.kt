@@ -14,7 +14,7 @@ internal val PageIntroSections get() = listOf(
 // language="MD"
 private val PageIntroIntro get() = """
 
-A page intro tells a visitor what the page is about before its content begins.
+The page intro sets the stage for content. It is often the first thing a user will see. It should help the user recognize that they've found the right page and give the content the introduction it wants, however simple or elaborate.
 
 """.toMarkdown()
 
